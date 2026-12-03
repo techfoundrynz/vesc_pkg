@@ -230,6 +230,9 @@ PARAMS = [
      "State-of-charge estimation method."),
     ("cell_type", "Cell Type", (I, 0, 10, ""), 0,
      "Battery cell type for the voltage curve."),
+    ("series_cells", "Series Cells", (I, 0, 32, "S"), 0,
+     "Cells in series for the Standalone voltage-curve SoC, read from the"
+     " ESC voltage in its CAN status messages. 0 disables it."),
     ("bms_key_a", "BMS Key A", (I, -2147483648, 2147483647, ""), -1,
      "Stored BMS pairing key. Set from the QML page."),
     ("bms_key_b", "BMS Key B", (I, -2147483648, 2147483647, ""), -1,
@@ -354,7 +357,7 @@ GROUPS = [
                  "bms_rs485_ro_pin", "bms_rs485_dere_pin",
                  "bms_wakeup_pin", "bms_override_soc",
                  "bms_charge_only", "bms_buff_size", "bms_loop_delay",
-                 "::sep::Battery", "soc_type", "cell_type",
+                 "::sep::Battery", "soc_type", "cell_type", "series_cells",
                  "::sep::Pairing", "bms_key_a", "bms_key_b", "bms_key_c", "bms_key_d",
                  "bms_counter_a", "bms_counter_b", "bms_counter_c",
                  "bms_counter_d"]),

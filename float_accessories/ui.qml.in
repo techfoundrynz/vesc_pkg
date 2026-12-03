@@ -893,6 +893,7 @@ Item {
             floatPkgSoc.checked = mCustomConf.getParamInt("soc_type") == 0
             voltageCurveSoc.checked = mCustomConf.getParamInt("soc_type") == 1
             cellType.currentIndex = mCustomConf.getParamInt("cell_type")
+            seriesCells.value = mCustomConf.getParamInt("series_cells")
             logEnabled.checked = mCustomConf.getParamBool("log_enabled")
             logRate.value = mCustomConf.getParamDouble("log_rate")
             logAppendGnss.checked = mCustomConf.getParamBool("log_append_gnss")
@@ -5276,6 +5277,31 @@ Item {
                                     property int value: 0
                                 }
                             }
+
+                            ColumnLayout {
+                                spacing: cardStyle.labelSpacing
+                                visible: voltageCurveSoc.checked
+                                Layout.fillWidth: true
+                                Text {
+                                    color: fieldLabelStyle.color
+                                    font.pixelSize: fieldLabelStyle.pixelSize
+                                    font.bold: fieldLabelStyle.bold
+                                    text: "Series Cells (0 = off)"
+                                }
+                                SpinBox {
+                                    id: seriesCells
+                                    from: 0
+                                    to: 32
+                                    value: 0
+                                    editable: true
+                                }
+                                Text {
+                                    color: fieldLabelStyle.color
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    text: "Without Refloat or a BMS, the pack voltage comes from the ESC's CAN status messages (status 5 must be enabled on the ESC)."
+                                }
+                            }
                         }
                     }
 
@@ -5863,6 +5889,7 @@ Item {
         mCustomConf.updateParamDouble("led_max_brightness", parseFloat(ledMaxBrightnessLoader.item.value).toFixed(2))
         mCustomConf.updateParamInt("soc_type", voltageCurveSoc.checked * 1)
         mCustomConf.updateParamInt("cell_type", cellType.value)
+        mCustomConf.updateParamInt("series_cells", seriesCells.value)
         mCustomConf.updateParamBool("log_enabled", logEnabled.checked)
         mCustomConf.updateParamDouble("log_rate", logRate.value)
         mCustomConf.updateParamBool("log_append_gnss", logAppendGnss.checked)

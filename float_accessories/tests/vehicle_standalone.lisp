@@ -110,4 +110,27 @@
 (integration-select 0)
 (expect (integration-connection-state) 0)
 (expect (vehicle-fresh) nil)
+; Standalone voltage-curve SoC: pack voltage from the ESC's CAN status 5, no query sent.
+(defun can-list-devs () nil) ; status 5 only: the ESC is not in this list
+(defun canget-vin (id) (if (= id 54) 52.5 0.0)) ; 14S at 3.75 V/cell = 70% on Linear
+(setq bms-valid nil)
+(setq soc-type 1)
+(setq voltage-curve (get-voltage-curve 0))
+(setq test-can-id -1)
+(setq test-series-cells 14)
+(setq test-sends 0)
+(setq test-controls 0)
+(setq test-now (+ test-now 10.0))
+(vehicle-refresh-battery)
+(near battery-percent-remaining 0.7)
+(near vin 52.5)
+(expect (battery-data-fresh) t)
+(expect esc-vin-id 54)
+(expect test-sends 0)
+(expect test-controls 0)
+; Off with no cell count, and the gauge goes stale 3 s after the last reading.
+(setq test-series-cells 0)
+(setq test-now (+ test-now 5.0))
+(vehicle-refresh-battery)
+(expect (battery-data-fresh) nil)
 (check test-ok)
