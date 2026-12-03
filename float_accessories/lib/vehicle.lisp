@@ -25,6 +25,9 @@
 (def footpad-adc1-t 0.0)
 (def footpad-adc2-t 0.0)
 (def series-cells -1)
+(def esc-vin-time 0) ; systime of the last usable ESC voltage (Standalone curve SoC)
+(def esc-vin-poll 0)
+(def esc-vin-id -1) ; CAN ID found sending status 5 when FA's CAN ID is auto
 (def soc-type 0)
 (def cell-type)
 (def voltage-curve)
@@ -122,14 +125,51 @@
 (defun integration-connecting ()
     (and (integration-selected) (not (vehicle-fresh))))
 
+(defun esc-vin-fresh ()
+    (and (!= esc-vin-time 0) (< (secs-since esc-vin-time) 3.0)))
+
 (defun battery-data-fresh ()
     (or (vehicle-fresh)
-        (bms-connected)))
+        (bms-connected)
+        (esc-vin-fresh)))
 
-(defun vehicle-refresh-battery () {
-    (if (and (not (vehicle-fresh)) (battery-data-fresh))
-        (setq battery-percent-remaining (min 1.0 (max 0.0 (bms-soc)))))
+; Voltage-curve SoC without Refloat or a BMS: read the pack voltage the ESC
+; already broadcasts in CAN status 5. Passive, no query is sent. Uses the
+; configured CAN ID, else the first heard device that reports a voltage.
+; ponytail: no sag filter, so the gauge dips under hard acceleration.
+(defun esc-vin-refresh () {
+    (if (>= (secs-since esc-vin-poll) 1.0) {
+        (setq esc-vin-poll (systime))
+        (var cells (get-config 'series-cells))
+        (var id (get-config 'can-id))
+        (var v 0.0)
+        ; can-list-devs only knows status-1 senders, so probe every ID for a
+        ; status-5 voltage and remember the one that answers.
+        (if (< id 0) (setq id esc-vin-id))
+        (if (>= id 0) (setq v (canget-vin id)))
+        (if (and (<= v 1.0) (< (get-config 'can-id) 0)) {
+            (var i 0)
+            (loopwhile (and (<= v 1.0) (< i 254)) {
+                (setq v (canget-vin i))
+                (if (> v 1.0) (setq esc-vin-id i))
+                (setq i (+ i 1))
+            })
+        })
+        (if (and (> cells 0) (> v 1.0)) {
+            (setq vin v)
+            (setq battery-percent-remaining
+                (/ (estimate-soc (/ v cells) voltage-curve) 100.0))
+            (setq esc-vin-time (systime))
+        })
+    })
 })
+
+(defun vehicle-refresh-battery ()
+    (cond
+        ((vehicle-fresh) nil)
+        ((bms-connected)
+            (setq battery-percent-remaining (min 1.0 (max 0.0 (bms-soc)))))
+        ((= (to-i soc-type) 1) (esc-vin-refresh))))
 
 (defun running-state ()
     (and (vehicle-fresh) (>= state 1) (<= state 5)))
