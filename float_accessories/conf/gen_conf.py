@@ -122,7 +122,7 @@ PARAMS = [
      (I, -2147483648, 2147483647, ""), -1,
      "Embedded highbeam LED positions within the strip, packed one per"
      " byte from the lowest, 255 = unused (e.g. positions 3,8,14,19 ="
-     " 320014339)."),
+     " 319686659)."),
     ("led_front_highbeam_min", "Front Highbeam Min Drive",
      (F, 0.0, 1.0, 0.05, ""), 0.0,
      "Embedded highbeam brightness is mapped onto the min-max drive range"
@@ -152,7 +152,7 @@ PARAMS = [
      (I, -2147483648, 2147483647, ""), -1,
      "Embedded highbeam LED positions within the strip, packed one per"
      " byte from the lowest, 255 = unused (e.g. positions 3,8,14,19 ="
-     " 320014339)."),
+     " 319686659)."),
     ("led_rear_highbeam_min", "Rear Highbeam Min Drive",
      (F, 0.0, 1.0, 0.05, ""), 0.0,
      "Embedded highbeam brightness is mapped onto the min-max drive range"
