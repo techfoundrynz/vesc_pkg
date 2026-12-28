@@ -2,7 +2,7 @@ VESC_TOOL ?= vesc_tool
 PYTHON ?= python3
 
 # One binary per chip - native libs only run on the chip they were built for.
-ESP_TARGETS = esp32c3 esp32c6 esp32s3 esp32s31 esp32p4
+ESP_TARGETS = esp32 esp32c3 esp32c6 esp32s3 esp32s31 esp32p4
 
 # Single source of truth for the version, stamped into README-gen.md and into
 # esp_led_version.lisp - which float_accessories imports too.
@@ -12,7 +12,7 @@ all: esp_led_strip.vescpkg
 
 esp_led_strip.vescpkg: libs pkgdesc.qml README-gen.md ui.qml
 	$(VESC_TOOL) --buildPkgFromDesc pkgdesc.qml \
-	--testPkgDesc 'custom:Devkit C3' --testPkgDesc 'custom:Avaspark RGB V3' \
+	--testPkgDesc 'custom:Devkit ESP32 4MB' --testPkgDesc 'custom:Devkit C3' --testPkgDesc 'custom:Avaspark RGB V3' \
 	--testPkgDesc 'vesc bms:VESC BMS' --testPkgDesc 'vesc:test' 
 
 # The store description. gen_readme.py translates README.md into the markdown
