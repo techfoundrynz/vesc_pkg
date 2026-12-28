@@ -98,8 +98,11 @@
     })
 })
 
+; Standalone has no can-id, so ask the ESC its voltage is read from.
+(defun cells-can-id () (if (integration-selected) can-id esc-vin-id))
+
 (defun fetch-series-cells () {
-    (var target can-id)
+    (var target (cells-can-id))
     (var generation integration-generation)
     (if (>= target 0) {
         (var cells (bms-cell-count))
@@ -127,7 +130,7 @@
             })
 
             ; Evaluate the response
-            (if (and (= generation integration-generation) (= target can-id)
+            (if (and (= generation integration-generation) (= target (cells-can-id))
                      (not (eq response 'timeout)) (>= (buflen response) 4)) {
                 (setq series-cells (bufget-i32 response 0))
                 (print (str-merge "Battery cells (from ESC): " (str-from-n series-cells)))

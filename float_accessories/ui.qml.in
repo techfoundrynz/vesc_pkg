@@ -5276,6 +5276,18 @@ Item {
                                     property int value: 0
                                 }
                             }
+
+                            ColumnLayout {
+                                spacing: cardStyle.labelSpacing
+                                visible: voltageCurveSoc.checked
+                                Layout.fillWidth: true
+                                Text {
+                                    color: fieldLabelStyle.color
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    text: "Without Refloat or a BMS, the pack voltage comes from the ESC's CAN status messages (status 5 must be enabled on the ESC) and the cell count from its battery setting."
+                                }
+                            }
                         }
                     }
 

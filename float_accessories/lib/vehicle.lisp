@@ -25,6 +25,10 @@
 (def footpad-adc1-t 0.0)
 (def footpad-adc2-t 0.0)
 (def series-cells -1)
+(def esc-vin-time 0) ; systime of the last usable ESC voltage (Standalone curve SoC)
+(def esc-vin-poll 0)
+(def esc-vin-id -1) ; CAN ID the voltage was read from
+(def esc-cells-time 0) ; systime of the last cell count query to it
 (def soc-type 0)
 (def cell-type)
 (def voltage-curve)
@@ -122,14 +126,69 @@
 (defun integration-connecting ()
     (and (integration-selected) (not (vehicle-fresh))))
 
+(defun esc-vin-fresh ()
+    (and (!= esc-vin-time 0) (< (secs-since esc-vin-time) 3.0)))
+
 (defun battery-data-fresh ()
     (or (vehicle-fresh)
-        (bms-connected)))
+        (bms-connected)
+        (esc-vin-fresh)))
 
-(defun vehicle-refresh-battery () {
-    (if (and (not (vehicle-fresh)) (battery-data-fresh))
-        (setq battery-percent-remaining (min 1.0 (max 0.0 (bms-soc)))))
+; The firmware keeps the last status 5 forever, so an old voltage counts as none.
+(defun esc-vin-read (id) {
+    (var age (if (>= id 0) (can-msg-age id 5) nil))
+    (if (and age (< age 3.0)) (canget-vin id) 0.0)
 })
+
+; Voltage-curve SoC without Refloat or a BMS: read the pack voltage the ESC
+; already broadcasts in CAN status 5. Uses the configured CAN ID, else the first
+; heard device that reports a voltage. The cell count is asked from that ESC.
+; There is no sag filter, so the gauge dips under hard acceleration.
+(defun esc-vin-refresh () {
+    (if (>= (secs-since esc-vin-poll) 1.0) {
+        (setq esc-vin-poll (systime))
+        (var id (get-config 'can-id))
+        (var auto (< id 0))
+        (if auto (setq id esc-vin-id))
+        (var v (esc-vin-read id))
+        ; can-list-devs only knows status-1 senders, so probe every ID for a
+        ; status-5 voltage and remember the one that answers.
+        (if auto {
+            (var i 0)
+            (loopwhile (and (<= v 1.0) (< i 254)) {
+                (setq v (esc-vin-read i))
+                (if (> v 1.0) (setq id i))
+                (setq i (+ i 1))
+            })
+        })
+        (if (> v 1.0) {
+            (if (!= id esc-vin-id) {
+                (setq esc-vin-id id)
+                (setq series-cells -1)
+                (setq esc-cells-time 0)
+            })
+            (setq vin v)
+            (if (> series-cells 0) {
+                (setq battery-percent-remaining
+                    (/ (estimate-soc (/ v series-cells) voltage-curve) 100.0))
+                (setq esc-vin-time (systime))
+            } {
+                (if (or (= esc-cells-time 0) (>= (secs-since esc-cells-time) 30.0)) {
+                    (setq esc-cells-time (systime))
+                    (setq need-fetch-cells t)
+                })
+            })
+        })
+    })
+})
+
+(defun vehicle-refresh-battery ()
+    (cond
+        ((vehicle-fresh) nil)
+        ((bms-connected)
+            (setq battery-percent-remaining (min 1.0 (max 0.0 (bms-soc)))))
+        ((and (= (to-i soc-type) 1) (not (integration-selected)))
+            (esc-vin-refresh))))
 
 (defun running-state ()
     (and (vehicle-fresh) (>= state 1) (<= state 5)))
@@ -176,6 +235,7 @@
         (setq need-fetch-cells nil)
         (setq need-fetch-limits nil)
         (setq series-cells -1)
+        (setq esc-vin-id -1)
         (setq esc-motor-current-max 0)
         (setq esc-motor-current-min 0)
         (setq esc-bat-current-max 0)
