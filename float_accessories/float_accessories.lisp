@@ -1,3 +1,5 @@
+(import "fa_cfg/fa_cfg_esp32.bin" 'facfg-esp32)
+(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32.bin" 'esp_led-esp32)
 (import "fa_cfg/fa_cfg_esp32c3.bin" 'facfg-esp32c3)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c3.bin" 'esp_led-esp32c3)
 (import "fa_cfg/fa_cfg_esp32c6.bin" 'facfg-esp32c6)
@@ -89,6 +91,7 @@
     (check-platform)
     (var target (sysinfo 'hw-target))
     (var libs (cond
+        ((= (str-cmp target "esp32") 0) (list facfg-esp32 esp_led-esp32))
         ((= (str-cmp target "esp32c3") 0) (list facfg-esp32c3 esp_led-esp32c3))
         ((= (str-cmp target "esp32c6") 0) (list facfg-esp32c6 esp_led-esp32c6))
         ((= (str-cmp target "esp32s3") 0) (list facfg-esp32s3 esp_led-esp32s3))
@@ -96,11 +99,12 @@
         (t nil)
     ))
     (if (eq libs nil) {
-        (exit-error (str-merge "No native libs for target " target " (supported: esp32c3, esp32c6, esp32s3, esp32s31)"))
+        (exit-error (str-merge "No native libs for target " target " (supported: esp32, esp32c3, esp32c6, esp32s3, esp32s31)"))
     })
     (var r-cfg (trap (load-native-lib (ix libs 0))))
     (if (eq (ix r-cfg 0) 'exit-error)
         (exit-error (str-merge "fa_cfg load: " (to-str (ix r-cfg 1)))))
+    (if (= (str-cmp target "esp32") 0) (ext-facfg-xml (ix libs 0)))
     (var r-probe (trap (ext-facfg-get "led-enabled")))
     (if (eq (ix r-probe 0) 'exit-error)
         (exit-error (str-merge "fa_cfg unavailable: " (to-str (ix r-probe 1)))))

@@ -35,14 +35,16 @@ def unpack_fields(package):
 
 class CompactPackageTests(unittest.TestCase):
     def test_target_build_keeps_features_and_only_matching_native_binaries(self):
-        root = b'''(import "fa_esp32c3.bin" 'native-c3)
+        root = b'''(import "fa_esp32.bin" 'native-esp32)
+(import "fa_esp32c3.bin" 'native-c3)
 (import "fa_esp32c6.bin" 'native-c6)
 (import "fa_esp32s3.bin" 'native-s3)
 (import "fa_esp32s31.bin" 'native-s31)
 (import "ow.lisp" 'ow)(import "aux.lisp" 'aux)
 (read-eval-program ow)(read-eval-program aux)
 '''
-        imports = [(b"native-c3", b"\x01\x02\x03\0"),
+        imports = [(b"native-esp32", b"\x0d\x0e\x0f\0"),
+                   (b"native-c3", b"\x01\x02\x03\0"),
                    (b"native-c6", b"\x07\x08\x09\0"),
                    (b"native-s3", b"\x04\x05\x06\0"),
                    (b"native-s31", b"\x0a\x0b\x0c\0"),
@@ -51,7 +53,8 @@ class CompactPackageTests(unittest.TestCase):
         original = package_fields([(b"name", b"Float Accessories"),
                                    (b"lispData", compact.pack_lisp(b"\x12\x34", root, imports)),
                                    (b"qmlFile", b"Item {}")])
-        for target, keep, remove in (("esp32c3", b"native-c3", b"native-s3"),
+        for target, keep, remove in (("esp32", b"native-esp32", b"native-c3"),
+                                     ("esp32c3", b"native-c3", b"native-esp32"),
                                      ("esp32c6", b"native-c6", b"native-c3"),
                                      ("esp32s3", b"native-s3", b"native-c3"),
                                      ("esp32s31", b"native-s31", b"native-c3")):
@@ -64,6 +67,8 @@ class CompactPackageTests(unittest.TestCase):
             self.assertIn(b"(read-eval-program ow)", new_root)
             self.assertIn(b"(read-eval-program aux)", new_root)
             self.assertIn(b'(def fa-package-target "' + target.encode() + b'")', new_root)
+            chip = target.upper().replace("ESP32", "ESP32-") if target != "esp32" else "ESP32"
+            self.assertEqual(fields[b"name"], ("Float Accessories (" + chip + ")").encode())
             self.assertEqual(fields[b"qmlFile"], b"Item {}")
             self.assertEqual(fields[b"lispData"][:2], b"\x12\x34")
             self.assertEqual(compact.compact_package(result, target)[0], result)

@@ -46,6 +46,9 @@ HEADER
 typedef struct {
 	FaConfig cfg;
 	volatile bool changed; // set when VESC Tool writes the config
+#ifdef CONFIG_IDF_TARGET_ESP32
+	uint8_t *xml; // in flash, see ext_facfg_xml
+#endif
 } fa_data;
 
 static int first_invalid_pin(const FaConfig *cfg) {
@@ -59,6 +62,17 @@ static int first_invalid_pin(const FaConfig *cfg) {
 		}
 	}
 	return -1;
+}
+
+// The generated defaults are shared by all chips. Unassign the ones this chip
+// cannot use, or a fresh config could not be saved until each was corrected.
+static void set_default_cfg(FaConfig *cfg) {
+	confparser_set_defaults_faconfig(cfg);
+	int field;
+	while ((field = first_invalid_pin(cfg)) >= 0) {
+		int32_t unassigned = -1;
+		memcpy((uint8_t *)cfg + cfg_offsets[field], &unassigned, sizeof(unassigned));
+	}
 }
 
 static void report_invalid_pin(int field) {
@@ -101,7 +115,7 @@ static void read_cfg_from_eeprom(fa_data *d) {
 	// backup in VESC Tool, which matches fields by name.
 	if (!read_ok || !confparser_deserialize_faconfig((uint8_t *)buffer, &d->cfg)) {
 		VESC_IF->printf("facfg: no stored config, using defaults");
-		confparser_set_defaults_faconfig(&d->cfg);
+		set_default_cfg(&d->cfg);
 	}
 	// Keep stored values visible for correction, but runtime reads below map
 	// invalid pins to unassigned. Loading never silently rewrites the backup.
@@ -121,7 +135,7 @@ static int get_cfg(uint8_t *buffer, bool is_default) {
 		if (!cfg) {
 			return 0;
 		}
-		confparser_set_defaults_faconfig(cfg);
+		set_default_cfg(cfg);
 		int res = confparser_serialize_faconfig(buffer, cfg);
 		VESC_IF->free(cfg);
 		return res;
@@ -155,7 +169,11 @@ static bool set_cfg(uint8_t *buffer) {
 }
 
 static int get_cfg_xml(uint8_t **buffer) {
+#ifdef CONFIG_IDF_TARGET_ESP32
+	*buffer = ((fa_data *)ARG)->xml;
+#else
 	*buffer = VESC_LIB_SYM_ADDR(data_faconfig_);
+#endif
 	return DATA_FACONFIG__SIZE;
 }
 
@@ -323,7 +341,7 @@ static lbm_value ext_facfg_store(lbm_value *args, lbm_uint argn) {
 static lbm_value ext_facfg_restore(lbm_value *args, lbm_uint argn) {
 	(void)args; (void)argn;
 	fa_data *d = (fa_data *)ARG;
-	confparser_set_defaults_faconfig(&d->cfg);
+	set_default_cfg(&d->cfg);
 	write_cfg_to_eeprom(d);
 	d->changed = true;
 	return VESC_IF->lbm_enc_sym_true;
@@ -340,6 +358,30 @@ static lbm_value ext_facfg_changed(lbm_value *args, lbm_uint argn) {
 	}
 	return VESC_IF->lbm_enc_sym_nil;
 }
+
+#ifdef CONFIG_IDF_TARGET_ESP32
+// (ext-facfg-xml lib) -> t. lib is the import this library was loaded from.
+//
+// The firmware copies the library to RAM, and ESP32 has no free block large
+// enough with the config XML included. The build appends the XML to the library
+// file instead (see the Makefile), so it is not copied and is read from flash.
+static lbm_value ext_facfg_xml(lbm_value *args, lbm_uint argn) {
+	fa_data *d = (fa_data *)ARG;
+
+	if (argn != 1 || !VESC_IF->lbm_is_byte_array(args[0])) {
+		return VESC_IF->lbm_enc_sym_terror;
+	}
+
+	// magic, version, code size, data size, entry, relocation count (mkreloc.py)
+	uint8_t *lib = (uint8_t *)VESC_IF->lbm_dec_str(args[0]);
+	uint32_t header[6];
+	memcpy(header, lib, sizeof(header));
+	d->xml = lib + sizeof(header) + header[5] * 4 + header[2] + header[3];
+
+	VESC_IF->conf_custom_add_config(get_cfg, set_cfg, get_cfg_xml);
+	return VESC_IF->lbm_enc_sym_true;
+}
+#endif
 
 // ---- Lifecycle ------------------------------------------------------------
 
@@ -368,7 +410,11 @@ INIT_FUN(lib_info *info) {
 
 	read_cfg_from_eeprom(d);
 
+#ifdef CONFIG_IDF_TARGET_ESP32
+	VESC_IF->lbm_add_extension("ext-facfg-xml", ext_facfg_xml);
+#else
 	VESC_IF->conf_custom_add_config(get_cfg, set_cfg, get_cfg_xml);
+#endif
 
 	VESC_IF->lbm_add_extension("ext-facfg-get", ext_facfg_get);
 	VESC_IF->lbm_add_extension("ext-facfg-set", ext_facfg_set);

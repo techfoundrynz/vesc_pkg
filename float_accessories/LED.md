@@ -505,10 +505,13 @@ strips up at boot does not flash them at full brightness first.
 ### GPIO validation
 
 All 17 GPIO fields share target validation in the QML app and native config
-layer. The supported chip ranges are C3 0–21, C6 0–30, S3 0–21 and 26–48,
-and P4 0–54; -1 means unassigned. `conf/pin_caps.py` is the shared source,
-based on Espressif ESP-IDF v5.5.4 `soc_caps.h` definitions. GPIO validity is
-the same for input and output on these four supported chips.
+layer. The supported chip ranges are ESP32 0–5, 12–23, 25–27 and 32–39, C3 0–21,
+C6 0–30, S3 0–21 and 26–48, S31 0–28, 30–40 and 42–61, and P4 0–54; -1 means
+unassigned. `conf/pin_caps.py` is the shared source,
+based on Espressif ESP-IDF `soc_caps.h` definitions. GPIO validity is the same
+for input and output, except that ESP32 GPIO 34–39 are input only. ESP32 GPIO
+6–11 are rejected because they are the flash bus. Default pins that are invalid
+for the chip start unassigned.
 
 Save Config reports the field and valid range before sending an invalid
 assignment. Native validation also rejects invalid full-config writes/XML

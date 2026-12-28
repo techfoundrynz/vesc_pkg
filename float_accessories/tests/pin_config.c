@@ -27,6 +27,14 @@ static bool is_number(lbm_value value) { (void)value; return true; }
 static float decode_float(lbm_value value) { (void)value; return supplied; }
 static int32_t decode_i32(lbm_value value) { (void)value; return (int32_t)supplied; }
 static lbm_value encode_i32(int32_t value) { return (lbm_value)value; }
+#ifdef CONFIG_IDF_TARGET_ESP32
+static uint8_t *lib_value;
+static bool config_registered;
+static char *decode_lib(lbm_value value) { (void)value; return (char *)lib_value; }
+static void add_config(int (*get)(uint8_t *, bool), bool (*set)(uint8_t *), int (*xml)(uint8_t **)) {
+    config_registered = get && set && xml;
+}
+#endif
 static int ignore_log(const char *format, ...) { (void)format; return 0; }
 static int error_reason(char *reason) { assert(strstr(reason, "GPIO")); errors++; return 1; }
 static bool store(eeprom_var *data, int base, int count) {
@@ -44,11 +52,13 @@ bool confparser_deserialize_faconfig(const uint8_t *src, FaConfig *cfg) {
     if (src[0] != 1) return false;
     memcpy(cfg, src + 1, sizeof(*cfg)); return true;
 }
+static int32_t default_front_pin = -1;
 void confparser_set_defaults_faconfig(FaConfig *cfg) {
     memset(cfg, 0, sizeof(*cfg));
     for (unsigned i = 0; i < CFG_FIELD_COUNT; i++) if (cfg_types[i] == CFG_PIN) {
         int32_t unset = -1; memcpy((uint8_t *)cfg + cfg_offsets[i], &unset, 4);
     }
+    cfg->led_front_pin = default_front_pin;
 }
 int main(void) {
     fa_data data = {0}; active_arg = &data;
@@ -59,9 +69,27 @@ int main(void) {
     host_if.lbm_enc_sym_true = 1; host_if.lbm_enc_sym_eerror = 0xdead;
     host_if.store_eeprom_var = store; host_if.read_eeprom_var = load;
     confparser_set_defaults_faconfig(&data.cfg);
+#ifdef CONFIG_IDF_TARGET_ESP32
+    // The XML follows header, relocations, code and data in the lib file.
+    uint8_t lib[24 + 2 * 4 + 12 + 8 + 1] = {0};
+    uint32_t lib_header[] = {0, 2, 12, 8, 0, 2};
+    memcpy(lib, lib_header, sizeof(lib_header));
+    lib_value = lib;
+    host_if.lbm_is_byte_array = is_number; host_if.lbm_dec_str = decode_lib;
+    host_if.conf_custom_add_config = add_config;
+    lbm_value lib_arg = 0;
+    assert(ext_facfg_xml(&lib_arg, 1) == 1 && config_registered);
+    uint8_t *xml = NULL;
+    get_cfg_xml(&xml);
+    assert(xml == lib + sizeof(lib) - 1);
+    host_if.lbm_dec_str = decode_name;
+#endif
     // Exhaustively compare the chip predicate with an independent range check.
     for (int pin = -100; pin <= 100; pin++) {
         bool expected = pin >= 0 && pin <= EXPECT_MAX;
+#ifdef EXPECT_ESP32_GAPS
+        expected = expected && !(pin >= 6 && pin <= 11) && pin != 24 && !(pin >= 28 && pin <= 31);
+#endif
 #ifdef EXPECT_S3_GAP
         expected = expected && (pin < 22 || pin > 25);
 #endif
@@ -83,6 +111,14 @@ int main(void) {
             assert(ext_facfg_set(args, 2) == host_if.lbm_enc_sym_eerror);
             assert(*pin == 1);
         }
+#ifdef EXPECT_ESP32_GAPS
+        const int gaps[] = {6, 7, 8, 9, 10, 11, 24, 28, 29, 30, 31};
+        for (unsigned n = 0; n < sizeof(gaps) / sizeof(gaps[0]); n++) {
+            supplied = (float)gaps[n];
+            assert(ext_facfg_set(args, 2) == host_if.lbm_enc_sym_eerror);
+            assert(*pin == 1);
+        }
+#endif
 #ifdef EXPECT_S3_GAP
         for (int n = 22; n <= 25; n++) {
             supplied = (float)n;
@@ -130,5 +166,13 @@ int main(void) {
     read_cfg_from_eeprom(&data);
     assert(data.cfg.led_front_pin == EXPECT_MAX + 1 && stores == 1);
     assert(!write_cfg_to_eeprom(&data) && stores == 1);
+    // A shared default this chip cannot use starts unassigned, so a restored
+    // config can be saved; a usable default is kept.
+    default_front_pin = EXPECT_MAX + 1;
+    assert(ext_facfg_restore(NULL, 0) == 1);
+    assert(data.cfg.led_front_pin == -1 && stores == 2);
+    default_front_pin = EXPECT_MAX;
+    assert(ext_facfg_restore(NULL, 0) == 1);
+    assert(data.cfg.led_front_pin == EXPECT_MAX && stores == 3);
     return 0;
 }

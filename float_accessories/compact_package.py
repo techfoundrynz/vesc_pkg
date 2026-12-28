@@ -141,7 +141,7 @@ def compact_lisp(data):
     return result
 
 
-TARGETS = ("esp32c3", "esp32c6", "esp32s3", "esp32s31")
+TARGETS = ("esp32", "esp32c3", "esp32c6", "esp32s3", "esp32s31")
 
 
 def target_lisp(data, target):
@@ -206,7 +206,7 @@ def compact_package(package, target=None):
                 data = target_lisp(data, target)
             after = len(data)
         elif name == b"name" and target:
-            suffix = (" (" + target.upper().replace("ESP32", "ESP32-") + ")").encode()
+            suffix = (" (" + target.upper().replace("ESP32", "ESP32-").rstrip("-") + ")").encode()
             if not data.endswith(suffix):
                 data += suffix
         output += name + b"\0" + struct.pack(">I", len(data)) + data

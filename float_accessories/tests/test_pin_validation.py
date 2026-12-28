@@ -31,13 +31,14 @@ bool confparser_deserialize_faconfig(const uint8_t *, FaConfig *);
 void confparser_set_defaults_faconfig(FaConfig *);
 ''')
             (tmp / "confxml.h").write_text("#define data_faconfig_ ((uint8_t *)0)\n#define DATA_FACONFIG__SIZE 0\n")
-            for target, maximum in [("esp32c3",21),("esp32c6",30),("esp32s3",48),("esp32p4",54),("esp32s31",61)]:
+            for target, maximum in [("esp32",39),("esp32c3",21),("esp32c6",30),("esp32s3",48),("esp32p4",54),("esp32s31",61)]:
                 with self.subTest(target=target):
                     binary = tmp / target
                     command = ["gcc", "-std=gnu99", "-O2", "-ffunction-sections", "-fdata-sections",
                         "-Wl,--gc-sections", "-DIS_VESC_LIB", "-DCONFIG_IDF_TARGET_"+target.upper(),
                         "-DEXPECT_MAX="+str(maximum), "-I"+str(tmp), "-I"+str(ROOT.parent / "c_libs"),
                         str(ROOT / "tests/pin_config.c"), "-o", str(binary)]
+                    if target == "esp32": command.insert(1,"-DEXPECT_ESP32_GAPS")
                     if target == "esp32s3": command.insert(1,"-DEXPECT_S3_GAP")
                     if target == "esp32s31": command.insert(1,"-DEXPECT_S31_GAPS")
                     result = subprocess.run(command,text=True,capture_output=True)
@@ -101,12 +102,13 @@ void confparser_set_defaults_faconfig(FaConfig *);
         program += '''
 const assert=require('assert');
 assert(pinConfigurationError().includes('Waiting'));
-for (const [target,max] of [['esp32c3',21],['esp32c6',30],['esp32s3',48],['esp32p4',54],['esp32s31',61]]) {
+for (const [target,max] of [['esp32',39],['esp32c3',21],['esp32c6',30],['esp32s3',48],['esp32p4',54],['esp32s31',61]]) {
   gpioTarget=target;
   for(let pin=-5;pin<=100;pin++) {
-    const expected=pin===-1 || (pin>=0&&pin<=max&&(target!=='esp32s3'||pin<22||pin>25)&&(target!=='esp32s31'||(pin!==29&&pin!==41)));
+    const expected=pin===-1 || (pin>=0&&pin<=max&&(target!=='esp32'||!(pin>=6&&pin<=11||pin===24||pin>=28&&pin<=31))&&(target!=='esp32s3'||pin<22||pin>25)&&(target!=='esp32s31'||(pin!==29&&pin!==41)));
     assert.equal(!!gpioPinValid(pin),expected,target+':'+pin);
   }
+  if(target==='esp32') assert.equal(gpioRangeDescription(),'0-5, 12-23, 25-27, 32-39');
   if(target==='esp32s31') assert.equal(gpioRangeDescription(),'0-28, 30-40, 42-61');
   assert.equal(pinConfigurationError(),'');
   assert(!gpioPinValid(1.5)); assert(!gpioPinValid(NaN));

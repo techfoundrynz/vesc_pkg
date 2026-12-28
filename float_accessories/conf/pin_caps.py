@@ -1,10 +1,16 @@
 """Chip GPIO capabilities from ESP-IDF v5.5.4 soc/<target>/soc_caps.h.
 
 These are SoC capabilities, not board wiring or flash/PSRAM reservations.
-S31 capabilities come from ESP-IDF v6.1. All supported targets have the same
-input and output GPIO masks. Gaps are inclusive pairs of unavailable GPIOs.
+ESP32 and S31 capabilities come from ESP-IDF v6.1. Gaps are inclusive pairs of
+unavailable GPIOs. All targets except ESP32 have the same input and output masks.
+
+ESP32 has two exceptions. GPIO 6-11 are excluded although the chip has them: they
+are the SPI flash bus on every common module, and C3-oriented defaults (7, 8, 9)
+fall on them, so driving one would crash the board on each boot. GPIO 34-39 are
+allowed but input only: they suit UART RX, not LED data or PWM.
 """
 TARGETS = {
+    "esp32": {"max": 39, "gap": [6, 11, 24, 24, 28, 31]},
     "esp32c3": {"max": 21, "gap": []},
     "esp32c6": {"max": 30, "gap": []},
     "esp32s3": {"max": 48, "gap": [22, 25]},

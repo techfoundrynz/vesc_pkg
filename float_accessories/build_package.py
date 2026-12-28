@@ -57,6 +57,7 @@ def build(vesc_tool, target=None):
             "property string pkgOutput: " + json.dumps(temporary[2].name))
         temporary[1].write_text(descriptor)
         subprocess.run([vesc_tool, "--buildPkgFromDesc", str(temporary[1]),
+                        "--testPkgDesc", "custom:Devkit ESP32 4MB",
                         "--testPkgDesc", "custom:Devkit C3",
                         "--testPkgDesc", "custom:Devkit C6 FH4",
                         "--testPkgDesc", "custom:rESCue S3",

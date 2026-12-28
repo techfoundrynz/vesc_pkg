@@ -12,3 +12,14 @@ CFLAGS += -Werror=double-promotion
 
 VESC_C_LIB_PATH=../../c_libs/
 include $(VESC_C_LIB_PATH)rules.mk
+
+ifeq ($(ESP_TARGET),esp32)
+# Append the config XML after the part the firmware copies to RAM, which has no
+# room for it on this chip. ext-facfg-xml then points the library at it.
+default: append-xml
+.PHONY: append-xml
+append-xml: $(TARGET)
+	$(OBJCOPY) -O binary -j .rodata.data_faconfig_ ../conf/confxml.o $(TARGET).xml
+	cat $(TARGET).xml >> $(TARGET).bin
+	rm $(TARGET).xml
+endif
