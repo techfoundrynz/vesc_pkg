@@ -224,7 +224,9 @@ typedef enum {
 	VESC_PIN_HALL6,
 	VESC_PIN_PPM,
 	VESC_PIN_HW_1,
-	VESC_PIN_HW_2,	
+	VESC_PIN_HW_2,
+	VESC_PIN_NRF_SWDIO,
+	VESC_PIN_NRF_SWCLK,
 } VESC_PIN;
 
 typedef enum {
@@ -297,6 +299,11 @@ typedef enum {
 	CFG_PARAM_si_battery_cells,
 	CFG_PARAM_si_battery_ah,
 	CFG_PARAM_si_motor_nl_current,
+
+	// Motor FOC Parameters
+	CFG_PARAM_foc_motor_r,
+	CFG_PARAM_foc_motor_l,
+	CFG_PARAM_foc_motor_flux_linkage,
 } CFG_PARAM;
 
 typedef struct {
@@ -333,8 +340,8 @@ typedef struct {
 	lbm_value (*lbm_list_destructive_reverse)(lbm_value list);
 	bool (*lbm_create_byte_array)(lbm_value *value, lbm_uint num_elt);
 
-	int (*lbm_add_symbol_const)(char *, lbm_uint *);
-	int (*lbm_get_symbol_by_name)(char *name, lbm_uint* id);
+	int (*lbm_add_symbol_const)(const char *, lbm_uint *);
+	int (*lbm_get_symbol_by_name)(const char *name, lbm_uint* id);
 
 	lbm_value (*lbm_enc_i)(lbm_int x);
 	lbm_value (*lbm_enc_u)(lbm_uint x);
@@ -374,7 +381,7 @@ typedef struct {
 	int (*printf)(const char *str, ...);
 	void* (*malloc)(size_t bytes);
 	void (*free)(void *prt);
-	lib_thread (*spawn)(void (*fun)(void *arg), size_t stack_size, char *name, void *arg);
+	lib_thread (*spawn)(void (*fun)(void *arg), size_t stack_size, const char *name, void *arg);
 	void (*request_terminate)(lib_thread thd);
 	bool (*should_terminate)(void);
 	void** (*get_arg)(uint32_t prog_addr);
@@ -490,7 +497,7 @@ typedef struct {
 
 	// UART
 	bool (*uart_start)(uint32_t baudrate, bool half_duplex);
-	bool (*uart_write)(uint8_t *data, uint32_t size);
+	bool (*uart_write)(const uint8_t *data, uint32_t size);
 	int32_t (*uart_read)(void);
 
 	// Packets
@@ -510,7 +517,7 @@ typedef struct {
 	void (*imu_get_accel)(float *accel);
 	void (*imu_get_gyro)(float *gyro);
 	void (*imu_get_mag)(float *mag);
-	void (*imu_derotate)(float *input, float *output);
+	void (*imu_derotate)(const float *input, float *output);
 	void (*imu_get_accel_derotated)(float *accel);
 	void (*imu_get_gyro_derotated)(float *gyro);
 	void (*imu_get_quaternions)(float *q);
@@ -535,8 +542,8 @@ typedef struct {
 	float (*timeout_secs_since_update)(void);
 
 	// Plot
-	void (*plot_init)(char *namex, char *namey);
-	void (*plot_add_graph)(char *name);
+	void (*plot_init)(const char *namex, const char *namey);
+	void (*plot_add_graph)(const char *name);
 	void (*plot_set_graph)(int graph);
 	void (*plot_send_points)(float x, float y);
 
@@ -580,12 +587,12 @@ typedef struct {
 	// IMU AHRS functions and read callback
 	void (*imu_set_read_callback)(void (*func)(float *acc, float *gyro, float *mag, float dt));
 	void (*ahrs_init_attitude_info)(ATTITUDE_INFO *att);
-	void (*ahrs_update_initial_orientation)(float *accelXYZ, float *magXYZ, ATTITUDE_INFO *att);
-	void (*ahrs_update_mahony_imu)(float *gyroXYZ, float *accelXYZ, float dt, ATTITUDE_INFO *att);
-	void (*ahrs_update_madgwick_imu)(float *gyroXYZ, float *accelXYZ, float dt, ATTITUDE_INFO *att);
-	float (*ahrs_get_roll)(ATTITUDE_INFO *att);
-	float (*ahrs_get_pitch)(ATTITUDE_INFO *att);
-	float (*ahrs_get_yaw)(ATTITUDE_INFO *att);
+	void (*ahrs_update_initial_orientation)(const float *accelXYZ, const float *magXYZ, ATTITUDE_INFO *att);
+	void (*ahrs_update_mahony_imu)(const float *gyroXYZ, const float *accelXYZ, float dt, ATTITUDE_INFO *att);
+	void (*ahrs_update_madgwick_imu)(const float *gyroXYZ, const float *accelXYZ, float dt, ATTITUDE_INFO *att);
+	float (*ahrs_get_roll)(const ATTITUDE_INFO *att);
+	float (*ahrs_get_pitch)(const ATTITUDE_INFO *att);
+	float (*ahrs_get_yaw)(const ATTITUDE_INFO *att);
 
 	// Set custom encoder callbacks
 	void (*encoder_set_custom_callbacks)(
@@ -646,7 +653,7 @@ typedef struct {
 	bool (*foc_beep)(float freq, float time, float voltage);
 	bool (*foc_play_tone)(int channel, float freq, float voltage);
 	void (*foc_stop_audio)(bool reset);
-	bool (*foc_set_audio_sample_table)(int channel, float *samples, int len);
+	bool (*foc_set_audio_sample_table)(int channel, const float *samples, int len);
 	const float* (*foc_get_audio_sample_table)(int channel);
 	bool (*foc_play_audio_samples)(const int8_t *samples, int num_samp, float f_samp, float voltage);
 
@@ -656,6 +663,44 @@ typedef struct {
 	void (*sem_signal)(lib_semaphore);
 	bool (*sem_wait_to)(lib_semaphore, systime_t); // Returns false on timeout
 	void (*sem_reset)(lib_semaphore);
+
+	// Functions below were added in firmware 6.06
+
+	// Set priority of current thread
+	// Range: -5 to 5, -5 is lowest, 0 is normal, 5 is highest
+	void (*thread_set_priority)(int priority);
+	// Disable shutdown (for hw with momentary button / auto shutdown support)
+	void (*shutdown_disable)(bool disable);
+
+	// Functions below were added in firmware 7.00
+	void (*foc_set_fw_override)(float current);
+
+	// For libraries that generate LispBM bytecode. lbm_bc_format is 0 when
+	// the firmware has no bytecode support.
+	uint32_t lbm_bc_format;
+	bool (*lbm_global_env_lookup)(lbm_value *res, lbm_value sym);
+	int (*lbm_create_lisp_array)(lbm_value *value, lbm_uint num_elt);
+	const char* (*lbm_get_name_by_symbol)(lbm_uint sym);
+	bool (*lbm_dyn_lib_find)(const char *name, const char **code);
+	lbm_value (*lbm_bc_create)(const uint8_t *chunk, lbm_uint avail, bool has_offset,
+			bool is_const, const lbm_value *consts, lbm_uint nconsts);
+
+	// Functions below were added in firmware 8.00
+	// Sets id in place of MTPA and field weakening until disabled, iq as usual with mc_set_current
+	void (*foc_set_id_override)(bool enabled, float id);
+	// Unfiltered d and q axis currents of the last control cycle, unlike foc_get_id and foc_get_iq
+	float (*foc_get_id_raw)(void);
+	float (*foc_get_iq_raw)(void);
+	// Changes the current and phase of an open loop phase command that foc_set_openloop_phase started.
+	// Never starts the motor, and is safe to call from the PWM callback.
+	void (*foc_update_openloop_phase)(float current, float phase);
+	// The motor of the running control loop interrupt, 1 or 2, or 0 outside of it and on hardware with one
+	// motor. On hardware with two motors the PWM callback runs for both.
+	int (*mc_isr_motor)(void);
+	// The dead time compensated d and q axis voltages that the last control cycle set. Unlike foc_get_vd and
+	// foc_get_vq they are not filtered, which those are at low speed for the observer.
+	float (*foc_get_vd_raw)(void);
+	float (*foc_get_vq_raw)(void);
 } vesc_c_if;
 
 typedef struct {
@@ -671,7 +716,7 @@ typedef struct {
 #define VESC_IF		((vesc_c_if*)(0x1000F800))
 
 // Put this at the beginning of your source file
-#define HEADER		static volatile int __attribute__((__section__(".program_ptr"))) prog_ptr;
+#define HEADER		volatile int __attribute__((__section__(".program_ptr"), visibility("hidden"))) prog_ptr;
 
 // Init function
 #define INIT_FUN	bool __attribute__((__section__(".init_fun"))) init
@@ -684,6 +729,8 @@ typedef struct {
 
 // The argument that was set in the init function (same as the one you get in stop_fun)
 #define ARG			(*VESC_IF->get_arg(PROG_ADDR))
+
+extern volatile int prog_ptr __attribute__((visibility("hidden")));
 
 #endif  // VESC_C_IF_H
 

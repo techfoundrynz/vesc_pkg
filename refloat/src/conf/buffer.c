@@ -68,11 +68,11 @@ void buffer_append_uint32(uint8_t *buffer, uint32_t number, int32_t *index) {
 }
 
 void buffer_append_float16(uint8_t *buffer, float number, float scale, int32_t *index) {
-    buffer_append_int16(buffer, (int16_t) (number * scale), index);
+    buffer_append_int16(buffer, (int16_t) lroundf(number * scale), index);
 }
 
 void buffer_append_float32(uint8_t *buffer, float number, float scale, int32_t *index) {
-    buffer_append_int32(buffer, (int32_t) (number * scale), index);
+    buffer_append_int32(buffer, (int32_t) lroundf(number * scale), index);
 }
 
 /*
@@ -142,6 +142,18 @@ void buffer_append_float32_auto(uint8_t *buffer, float number, int32_t *index) {
 
 void buffer_append_float16_auto(uint8_t *buffer, float number, int32_t *index) {
     buffer_append_uint16(buffer, to_float16(number), index);
+}
+
+void buffer_append_float64(uint8_t *buffer, double number, int32_t *index) {
+    union {
+        double d;
+        uint32_t u[2];
+    } un;
+    un.d = number;
+    // ARM is little-endian: u[1] is the high 32 bits, u[0] is the low 32 bits.
+    // Send big-endian (high bits first).
+    buffer_append_uint32(buffer, un.u[1], index);
+    buffer_append_uint32(buffer, un.u[0], index);
 }
 
 void buffer_append_string(uint8_t *buffer, const char *str, int32_t *index) {

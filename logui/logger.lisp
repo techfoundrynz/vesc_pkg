@@ -2,9 +2,12 @@
 (def log-running false)
 (def last-can-id -1)
 
-; Minimum input voltage, stop logging when voltage drops lower
-(def vin-min 18)
 (def is-esc (eq (sysinfo 'hw-type) 'hw-esc))
+
+(def m-vd 0.0)
+(def m-vq 0.0)
+(def m-id 0.0)
+(def m-iq 0.0)
 
 @const-start
 
@@ -28,6 +31,24 @@
             (select-motor 1)
             res
 }))
+
+(defun update-vi () {
+        (setq m-vd (get-vd 1))
+        (setq m-vq (get-vq 1))
+        (setq m-id (get-id 1))
+        (setq m-iq (get-iq 1))
+})
+
+(defun calc-power-factor () {
+        (var p_real (* (/ 3.0 2.0) (+ (* m-vq m-iq) (* m-vd m-id))))
+        (var p_reactive (* (/ 3.0 2.0) (- (* m-vq m-id) (* m-vd m-iq))))
+
+        (var den (sqrt (+ (* p_real p_real) (* p_reactive p_reactive))))
+        (if (> den 1.0)
+            (/ p_real den)
+            -1.0
+        )
+})
 
 ; Local data to log
 ;
@@ -58,11 +79,16 @@
         ("cnt_wh_chg" "Wh" "Wh Chg"     (get-wh-chg))
         ("ADC1" "V"                     (get-adc 0))
         ("ADC2" "V"                     (get-adc 1))
-        ("iq" "A"                       (get-iq 1))
-        ("id" "A"                       (get-id 1))
-        ("vq" "V"                       (get-vq 1))
-        ("vd" "V"                       (get-vd 1))
+        ("iq" "A"                       {(update-vi) m-iq})
+        ("id" "A"                       (* m-id 1.0))
+        ("vq" "V"                       (* m-vq 1.0))
+        ("vd" "V"                       (* m-vd 1.0))
+        ("iq-set" "A"                   (get-iq-set))
+        ("id-set" "A"                   (get-id-set))
+        ("iq-target" "A"                (get-iq-target))
+        ("id-target" "A"                (get-id-target))
         ("Fault"                        (get-fault))
+        ("Power Factor" "" 3            (calc-power-factor))
 ))
 
 ; CAN-data template. Same format as above, but all %d in strings will
@@ -246,15 +272,6 @@
             (_ nil) ; Ignore other events
 )))
 
-(defun vin-hw ()
-    (if is-esc
-        (get-vin)
-        (if (can-list-devs)
-            (canget-vin (first (can-list-devs)))
-            20.0
-        )
-))
-
 ; Persistent settings
 ; Format: (label . (offset type))
 (def eeprom-addrs '(
@@ -346,15 +363,6 @@
         (event-register-handler (spawn event-handler))
         (event-enable 'event-data-rx)
         (if is-esc (event-enable 'event-shutdown))
-
-        ; Voltage monitor thread that stops logging if the voltage drops too low
-        (loopwhile-thd 100 t {
-                (if (< (vin-hw) vin-min) {
-                        (stop-log last-can-id)
-                        (sleep 1)
-                })
-                (sleep 0.01)
-        })
 
         ; Restore settings if version number does not match
         ; as that probably means something else is in eeprom

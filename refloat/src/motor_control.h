@@ -26,15 +26,14 @@
 
 typedef struct {
     bool disabled;
-    bool current_requested;
-    float requested_current;
+    float requested_current;  // NAN if no current is requested
 
     uint8_t click_counter;
     time_t brake_timer;
     bool parking_brake_active;
 
-    uint8_t tone_ticks;
-    uint8_t tone_counter;
+    uint16_t tone_ticks;
+    uint16_t tone_counter;
     bool tone_high;
     float tone_intensity;
 
@@ -46,7 +45,7 @@ typedef struct {
 
 void motor_control_init(MotorControl *mc);
 
-void motor_control_configure(MotorControl *mc, const RefloatConfig *config);
+void motor_control_configure(MotorControl *mc, const RefloatConfig *config, uint16_t frequency);
 
 void motor_control_request_current(MotorControl *mc, float current);
 
