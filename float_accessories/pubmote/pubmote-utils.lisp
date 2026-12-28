@@ -206,7 +206,7 @@
             ; The symptom is a remote that shows "connected" on the remote
             ; side but never receives telemetry.
             (if (and (eq (ix r 0) 'exit-error) (pubmote-log-tick 'rem-txerr 2.0))
-                (pubmote-warn (str-merge "rem send " (to-str (ix r 1)))))
+                (pubmote-warn (str-merge "rem send " (to-str r))))
         })
     })
     (free send-buf)

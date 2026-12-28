@@ -22,10 +22,10 @@
     (var cleanup (trap ((ix hooks 2))))
     (bms-reset-status)
     (if (eq (ix result 0) 'exit-error)
-        (dbg-err (str-merge "bms backend " (to-str (ix result 1)))))
+        (dbg-err (str-merge "bms backend " (to-str result))))
     (if (eq (ix cleanup 0) 'exit-error) {
         (setq bms-cleanup-failed t)
-        (dbg-err (str-merge "bms cleanup " (to-str (ix cleanup 1))))
+        (dbg-err (str-merge "bms cleanup " (to-str cleanup)))
     })
     ; Unexpected exits park until stopped, without reviving an obsolete owner.
     (loopwhile (or (not bms-stop-requested) bms-cleanup-failed) (sleep 0.05))

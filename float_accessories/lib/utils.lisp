@@ -17,9 +17,11 @@
 ; Dispatch handlers are wrapped in trap so a malformed packet can never kill
 ; the event thread - an unhandled eval error would otherwise cost a >=1s
 ; control/telemetry blackout while the restart monitor respawns it.
+; Report a trapped result whole: (ix res 1) returns the error symbol, which
+; raises the error again outside the trap.
 (defun dispatch-trapped (name res)
     (if (eq (ix res 0) 'exit-error)
-        (dbg-err (str-merge name " " (to-str (ix res 1))))
+        (dbg-err (str-merge name " " (to-str res)))
     )
 )
 

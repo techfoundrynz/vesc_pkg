@@ -76,7 +76,7 @@
                 )
             )))
             (if (eq (ix r 0) 'exit-error) {
-                (dbg-err (str-merge "sdlog write " (to-str (ix r 1))))
+                (dbg-err (str-merge "sdlog write " (to-str r)))
                 (setq log-running false)
             })
             (sleep (/ 1.0 rate))

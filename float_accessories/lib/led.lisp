@@ -205,7 +205,7 @@
     (if (> seg-idx 0) {
         (var r (trap (ext-esp_led-init seg-idx)))
         (if (eq (ix r 0) 'exit-error)
-            (dbg-err (str-merge "led init " (to-str (ix r 1))))
+            (dbg-err (str-merge "led init " (to-str r)))
             {
                 (setq started t)
                 (dbg DBG-LED (str-merge "led init " (str-from-n seg-idx "%d") " segs"))
@@ -273,7 +273,7 @@
         ; clears the flag through led-teardown and gets a real retry.
         (var r (trap (led-setup-segments)))
         (setq led-have-segs (if (eq (ix r 0) 'exit-error) {
-            (dbg-err (to-str (ix r 1)))
+            (dbg-err (to-str r))
             nil
         } (ix r 1)))
         (setq led-setup-done t)

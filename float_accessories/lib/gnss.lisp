@@ -83,7 +83,7 @@
                     (var r (trap (nmea-parse buf)))
                     (if (eq (ix r 0) 'exit-error)
                         (if (dbg-tick DBG-GNSS 'gnss-err 5.0)
-                            (dbg-warn (str-merge "gnss parse " (to-str (ix r 1))))))
+                            (dbg-warn (str-merge "gnss parse " (to-str r)))))
                     (if (dbg-tick DBG-GNSS 'gnss-nmea 5.0)
                         (dbg DBG-GNSS (str-merge "gnss rx " (str-from-n sentences "%d"))))
                 } {

@@ -24,7 +24,7 @@
             (if (dbg-active DBG-CMD) (dbg DBG-CMD (str-merge "cmd " (to-str payload))))
             (var res (trap (eval (read payload))))
             (if (eq (ix res 0) 'exit-error)
-                (dbg-err (str-merge "cmd " (to-str (ix res 1)) " in " (to-str payload))))
+                (dbg-err (str-merge "cmd " (to-str res) " in " (to-str payload))))
             (free payload)
         })
         (COMMAND_BMS_STATUS {

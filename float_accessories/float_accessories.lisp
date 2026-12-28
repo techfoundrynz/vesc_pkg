@@ -103,15 +103,15 @@
     })
     (var r-cfg (trap (load-native-lib (ix libs 0))))
     (if (eq (ix r-cfg 0) 'exit-error)
-        (exit-error (str-merge "fa_cfg load: " (to-str (ix r-cfg 1)))))
+        (exit-error (str-merge "fa_cfg load: " (to-str r-cfg))))
     (if (= (str-cmp target "esp32") 0) (ext-facfg-xml (ix libs 0)))
     (var r-probe (trap (ext-facfg-get "led-enabled")))
     (if (eq (ix r-probe 0) 'exit-error)
-        (exit-error (str-merge "fa_cfg unavailable: " (to-str (ix r-probe 1)))))
+        (exit-error (str-merge "fa_cfg unavailable: " (to-str r-probe))))
 
     (var r-led (trap (load-native-lib (ix libs 1))))
     (if (eq (ix r-led 0) 'exit-error)
-        (dbg-err (str-merge "esp_led load: " (to-str (ix r-led 1)))))
+        (dbg-err (str-merge "esp_led load: " (to-str r-led))))
     (dbg DBG-CORE (str-merge "libs loaded, esp_led " (to-str esp_led-version)))
 })
 
@@ -222,7 +222,7 @@
     (if (= (get-config 'led-enabled) 1) {
         (var r (trap (led-start)))
         (if (eq (ix r 0) 'exit-error)
-            (dbg-err (str-merge "led start " (to-str (ix r 1)))))
+            (dbg-err (str-merge "led start " (to-str r))))
         (setq led-context-id (spawn-with-restart "led-loop" nil led-loop))
     })
     (setq boot-t-led (secs-since 0))

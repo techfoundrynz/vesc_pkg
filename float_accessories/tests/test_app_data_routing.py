@@ -37,6 +37,7 @@ class AppDataRoutingTests(unittest.TestCase):
     (setq command-count (+ command-count 1))
     (send-data data)
     (if (eq data "bad") (exit-error 'bad-command))
+    (if (eq data "eval-error") (+ 1 'not-a-number))
 })
 ''' + functions + r'''
 (enable-app-data-events)
@@ -56,6 +57,9 @@ class AppDataRoutingTests(unittest.TestCase):
 (check-eq route 0)
 (check-eq command-count 3)
 (check-eq (length errors) 2)
+(command-rx-from 11 "eval-error")
+(check-eq route 0)
+(check-eq (length errors) 3)
 (send-data "unsolicited")
 (check-eq (car replies) '(0 "unsolicited"))
 (check t)
