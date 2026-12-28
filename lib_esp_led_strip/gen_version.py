@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate esp_led_version.lisp from the `version` file.
 
-float_accessories imports the compiled .bin files by path, so it needs a way
-to name which build of the lib it carries. Both packages read this one file,
-so neither can claim a version the binaries do not have.
+A package that imports the compiled .bin files by path needs a way to name
+which build of the lib it carries. Both packages read this one file, so
+neither can claim a version the binaries do not have.
 """
 
 import pathlib

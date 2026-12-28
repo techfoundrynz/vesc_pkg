@@ -2,7 +2,7 @@
 
 Segmented addressable-LED strip engine for the VESC Express as a native library, with a QML test page. LispBM sets high-level segment / effect state, and a background render thread animates, applies brightness and RGBW auto-white, and pushes pixels through the firmware rgbled driver.
 
-Works on all Express targets (ESP32, ESP32-C3, C6, S3, P4) - the package contains one binary per chip and picks the right one at runtime with `(sysinfo 'hw-target)`.
+Works on all Express targets (ESP32, ESP32-C3, C6, S3, S31, P4) - the package contains one binary per chip and picks the right one at runtime with `(sysinfo 'hw-target)`.
 
 ## Test UI
 
@@ -70,6 +70,7 @@ lines differ. Pick the style that matches where your code lives:
 (import "pkg::lib-esp32c3@://vesc_packages/lib_esp_led_strip/esp_led_strip.vescpkg" 'led-c3)
 (import "pkg::lib-esp32c6@://vesc_packages/lib_esp_led_strip/esp_led_strip.vescpkg" 'led-c6)
 (import "pkg::lib-esp32s3@://vesc_packages/lib_esp_led_strip/esp_led_strip.vescpkg" 'led-s3)
+(import "pkg::lib-esp32s31@://vesc_packages/lib_esp_led_strip/esp_led_strip.vescpkg" 'led-s31)
 (import "pkg::lib-esp32p4@://vesc_packages/lib_esp_led_strip/esp_led_strip.vescpkg" 'led-p4)
 
 ; --- from a locally built .vescpkg --------------------------------------
@@ -80,17 +81,18 @@ lines differ. Pick the style that matches where your code lives:
 ; (import "pkg::lib-esp32c3@../lib_esp_led_strip/esp_led_strip.vescpkg" 'led-c3)
 ; (import "pkg::lib-esp32c6@../lib_esp_led_strip/esp_led_strip.vescpkg" 'led-c6)
 ; (import "pkg::lib-esp32s3@../lib_esp_led_strip/esp_led_strip.vescpkg" 'led-s3)
+; (import "pkg::lib-esp32s31@../lib_esp_led_strip/esp_led_strip.vescpkg" 'led-s31)
 ; (import "pkg::lib-esp32p4@../lib_esp_led_strip/esp_led_strip.vescpkg" 'led-p4)
 
 ; --- straight from the built files (sibling package in this repo) -------
 ; No packaging step and no labels - just the .bin files themselves. Build
-; them first with `make -C ../lib_esp_led_strip libs`. This is what
-; float_accessories does.
+; them first with `make -C ../lib_esp_led_strip libs`.
 ;
 ; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32.bin" 'led-esp32)
 ; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c3.bin" 'led-c3)
 ; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c6.bin" 'led-c6)
 ; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s3.bin" 'led-s3)
+; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s31.bin" 'led-s31)
 ; (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32p4.bin" 'led-p4)
 
 (def target (sysinfo 'hw-target))
@@ -100,6 +102,7 @@ lines differ. Pick the style that matches where your code lives:
     ((= (str-cmp target "esp32c3") 0) led-c3)
     ((= (str-cmp target "esp32c6") 0) led-c6)
     ((= (str-cmp target "esp32s3") 0) led-s3)
+    ((= (str-cmp target "esp32s31") 0) led-s31)
     ((= (str-cmp target "esp32p4") 0) led-p4)
     (t nil)
 ))

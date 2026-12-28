@@ -5,7 +5,7 @@ PYTHON ?= python3
 ESP_TARGETS = esp32 esp32c3 esp32c6 esp32s3 esp32s31 esp32p4
 
 # Single source of truth for the version, stamped into README-gen.md and into
-# esp_led_version.lisp - which float_accessories imports too.
+# esp_led_version.lisp, which consumer packages can import too.
 VERSION=`cat version`
 
 all: esp_led_strip.vescpkg
@@ -42,7 +42,7 @@ esp_led_version.lisp: version gen_version.py
 	$(PYTHON) gen_version.py
 
 # Objects are not target-suffixed, so they are removed between targets.
-# float_accessories builds this target for the binaries and the generated
+# Consumer packages build this target for the binaries and the generated
 # lisp, so the version is generated here, not only for the .vescpkg.
 libs: esp_led_defs.lisp esp_led_version.lisp
 	for t in $(ESP_TARGETS); do \

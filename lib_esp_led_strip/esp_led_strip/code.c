@@ -1186,7 +1186,8 @@ static lbm_value ext_seg_look(lbm_value *args, lbm_uint argn) {
 	// Before the effect, so fx_set sees the cycle time this look asks for and
 	// lines the segment up against the right set.
 	if (argn >= 7) {
-		s->cycle_ms = (uint16_t)VESC_IF->lbm_dec_as_i32(args[6]);
+		uint32_t cycle_ms = VESC_IF->lbm_dec_as_u32(args[6]);
+		s->cycle_ms = (uint16_t)(cycle_ms > 0xFFFF ? 0xFFFF : cycle_ms);
 	}
 	fx_set(st, s, (uint8_t)VESC_IF->lbm_dec_as_i32(args[1]));
 	s->pal = (uint8_t)VESC_IF->lbm_dec_as_i32(args[2]);
@@ -1505,7 +1506,9 @@ static lbm_value ext_seg_auto_white(lbm_value *a, lbm_uint n) { return set_one(a
 	X("ext-esp_led-pal", ext_pal) \
 	X("ext-esp_led-seg-bri", ext_seg_bri) \
 	X("ext-esp_led-seg-spd", ext_seg_spd) \
-	X("ext-esp_led-seg-size", ext_seg_size) 	X("ext-esp_led-seg-cycle", ext_seg_cycle) 	X("ext-esp_led-cycle", ext_cycle) \
+	X("ext-esp_led-seg-size", ext_seg_size) \
+	X("ext-esp_led-seg-cycle", ext_seg_cycle) \
+	X("ext-esp_led-cycle", ext_cycle) \
 	X("ext-esp_led-seg-fx-val", ext_seg_fx_val) \
 	X("ext-esp_led-seg-color-fade", ext_seg_color_fade) \
 	X("ext-esp_led-seg-col", ext_seg_col) \
