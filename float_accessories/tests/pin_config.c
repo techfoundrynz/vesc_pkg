@@ -10,6 +10,7 @@ static void *active_arg;
 #undef VESC_IF
 #define VESC_IF (&host_if)
 #undef ARG
+#define CFG_LOOKUP_DEFINE
 #define ARG active_arg
 #include "code.c"
 
@@ -27,7 +28,7 @@ static bool is_number(lbm_value value) { (void)value; return true; }
 static float decode_float(lbm_value value) { (void)value; return supplied; }
 static int32_t decode_i32(lbm_value value) { (void)value; return (int32_t)supplied; }
 static lbm_value encode_i32(int32_t value) { return (lbm_value)value; }
-#ifdef CONFIG_IDF_TARGET_ESP32
+#ifdef CFG_IN_FLASH
 static uint8_t *lib_value;
 static bool config_registered;
 static char *decode_lib(lbm_value value) { (void)value; return (char *)lib_value; }
@@ -68,22 +69,25 @@ int main(void) {
     host_if.lbm_enc_i32 = encode_i32; host_if.lbm_set_error_reason = error_reason;
     host_if.lbm_enc_sym_true = 1; host_if.lbm_enc_sym_eerror = 0xdead;
     host_if.store_eeprom_var = store; host_if.read_eeprom_var = load;
-    confparser_set_defaults_faconfig(&data.cfg);
-#ifdef CONFIG_IDF_TARGET_ESP32
-    // The XML follows header, relocations, code and data in the lib file.
-    uint8_t lib[24 + 2 * 4 + 12 + 8 + 1] = {0};
+#ifdef CFG_IN_FLASH
+    // The tables and XML follow header, relocations, code and data in the file.
+    static uint32_t lib[(24 + 2 * 4 + 12 + 8 + sizeof(cfg_lookup) + 1 + 3) / 4];
     uint32_t lib_header[] = {0, 2, 12, 8, 0, 2};
     memcpy(lib, lib_header, sizeof(lib_header));
-    lib_value = lib;
+    uint8_t *flash_data = (uint8_t *)lib + 24 + 2 * 4 + 12 + 8;
+    memcpy(flash_data, &cfg_lookup, sizeof(cfg_lookup));
+    lib_value = (uint8_t *)lib;
     host_if.lbm_is_byte_array = is_number; host_if.lbm_dec_str = decode_lib;
     host_if.conf_custom_add_config = add_config;
     lbm_value lib_arg = 0;
-    assert(ext_facfg_xml(&lib_arg, 1) == 1 && config_registered);
+    assert(ext_facfg_flash(&lib_arg, 1) == 1 && config_registered);
     uint8_t *xml = NULL;
     get_cfg_xml(&xml);
-    assert(xml == lib + sizeof(lib) - 1);
+    assert((const uint8_t *)data.lookup == flash_data);
+    assert(xml == flash_data + sizeof(cfg_lookup));
     host_if.lbm_dec_str = decode_name;
 #endif
+    confparser_set_defaults_faconfig(&data.cfg);
     // Exhaustively compare the chip predicate with an independent range check.
     for (int pin = -100; pin <= 100; pin++) {
         bool expected = pin >= 0 && pin <= EXPECT_MAX;

@@ -46,10 +46,19 @@ HEADER
 typedef struct {
 	FaConfig cfg;
 	volatile bool changed; // set when VESC Tool writes the config
-#ifdef CONFIG_IDF_TARGET_ESP32
-	uint8_t *xml; // in flash, see ext_facfg_xml
+#ifdef CFG_IN_FLASH
+	// In flash, see ext_facfg_flash
+	const cfg_lookup_t *lookup;
+	uint8_t *xml;
 #endif
 } fa_data;
+
+#ifdef CFG_IN_FLASH
+#define cfg_names (((fa_data *)ARG)->lookup->names)
+#define cfg_offsets (((fa_data *)ARG)->lookup->offsets)
+#define cfg_types (((fa_data *)ARG)->lookup->types)
+#define cfg_lengths (((fa_data *)ARG)->lookup->lengths)
+#endif
 
 static int first_invalid_pin(const FaConfig *cfg) {
 	for (unsigned i = 0; i < CFG_FIELD_COUNT; i++) {
@@ -169,7 +178,7 @@ static bool set_cfg(uint8_t *buffer) {
 }
 
 static int get_cfg_xml(uint8_t **buffer) {
-#ifdef CONFIG_IDF_TARGET_ESP32
+#ifdef CFG_IN_FLASH
 	*buffer = ((fa_data *)ARG)->xml;
 #else
 	*buffer = VESC_LIB_SYM_ADDR(data_faconfig_);
@@ -359,13 +368,14 @@ static lbm_value ext_facfg_changed(lbm_value *args, lbm_uint argn) {
 	return VESC_IF->lbm_enc_sym_nil;
 }
 
-#ifdef CONFIG_IDF_TARGET_ESP32
-// (ext-facfg-xml lib) -> t. lib is the import this library was loaded from.
+#ifdef CFG_IN_FLASH
+// (ext-facfg-flash lib) -> t. lib is the import this library was loaded from.
+// Must be called before the other extensions.
 //
-// The firmware copies the library to RAM, and ESP32 has no free block large
-// enough with the config XML included. The build appends the XML to the library
-// file instead (see the Makefile), so it is not copied and is read from flash.
-static lbm_value ext_facfg_xml(lbm_value *args, lbm_uint argn) {
+// The firmware copies the library to RAM on ESP32 and ESP32-S3. The build appends
+// the lookup tables and the config XML to the library file instead (see the
+// Makefile), so they are not copied and are read from flash.
+static lbm_value ext_facfg_flash(lbm_value *args, lbm_uint argn) {
 	fa_data *d = (fa_data *)ARG;
 
 	if (argn != 1 || !VESC_IF->lbm_is_byte_array(args[0])) {
@@ -376,8 +386,11 @@ static lbm_value ext_facfg_xml(lbm_value *args, lbm_uint argn) {
 	uint8_t *lib = (uint8_t *)VESC_IF->lbm_dec_str(args[0]);
 	uint32_t header[6];
 	memcpy(header, lib, sizeof(header));
-	d->xml = lib + sizeof(header) + header[5] * 4 + header[2] + header[3];
+	uint8_t *data = lib + sizeof(header) + header[5] * 4 + header[2] + header[3];
+	d->lookup = (const cfg_lookup_t *)data;
+	d->xml = data + sizeof(cfg_lookup_t);
 
+	read_cfg_from_eeprom(d);
 	VESC_IF->conf_custom_add_config(get_cfg, set_cfg, get_cfg_xml);
 	return VESC_IF->lbm_enc_sym_true;
 }
@@ -408,11 +421,10 @@ INIT_FUN(lib_info *info) {
 	info->arg = d;
 	info->stop_fun = stop;
 
-	read_cfg_from_eeprom(d);
-
-#ifdef CONFIG_IDF_TARGET_ESP32
-	VESC_IF->lbm_add_extension("ext-facfg-xml", ext_facfg_xml);
+#ifdef CFG_IN_FLASH
+	VESC_IF->lbm_add_extension("ext-facfg-flash", ext_facfg_flash);
 #else
+	read_cfg_from_eeprom(d);
 	VESC_IF->conf_custom_add_config(get_cfg, set_cfg, get_cfg_xml);
 #endif
 

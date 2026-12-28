@@ -14,7 +14,7 @@ class StartupImageTests(unittest.TestCase):
         root = (ROOT / "float_accessories.lisp").read_text()
         loader = root[root.index("(defun load-native-libs"):root.index("; Boot timings:")]
         loader = loader.replace("(ext-facfg-get ", "(test-cfg-get ")
-        loader = loader.replace("(ext-facfg-xml ", "(test-cfg-xml ")
+        loader = loader.replace("(ext-facfg-flash ", "(test-cfg-flash ")
         for target in ("esp32", "esp32c3", "esp32c6", "esp32s3", "esp32s31"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
                 # Define only this chip's imports, as the installer will do.
@@ -29,10 +29,10 @@ class StartupImageTests(unittest.TestCase):
 (defun sysinfo (key) "{target}")
 (defun load-native-lib (blob) {{ (setq loaded (cons blob loaded)) t }})
 (defun test-cfg-get (key) 1)
-(def xml-lib nil)
-(defun test-cfg-xml (lib) (setq xml-lib lib))
+(def flash-lib nil)
+(defun test-cfg-flash (lib) (setq flash-lib lib))
 (defun dbg (category text) nil)
-''' + loader + "\n(load-native-libs)\n(check (and (eq loaded '(2 1)) (eq xml-lib " + ("1" if target == "esp32" else "nil") + ")))\n"
+''' + loader + "\n(load-native-libs)\n(check (and (eq loaded '(2 1)) (eq flash-lib " + ("1" if target in ("esp32", "esp32s3") else "nil") + ")))\n"
                 path = Path(tmp) / "native_selector.lisp"
                 path.write_text(program)
                 result = subprocess.run([os.environ["LBM_TEST_RUNNER"], "-h", "65536", str(path)],

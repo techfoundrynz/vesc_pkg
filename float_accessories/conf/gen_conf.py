@@ -535,30 +535,46 @@ def emit_lookup(path):
     a("#define CFG_NAME_LEN %d" % name_len)
     a("#define CFG_FIELD_COUNT %d" % len(PARAMS))
     a("")
-    a("static const char cfg_names[CFG_FIELD_COUNT][CFG_NAME_LEN] = {")
-    for name, _ln, _kind, _d, _desc in iter_params():
-        a('    "%s",' % name)
-    a("};")
+    types = {F: "CFG_F32", I: "CFG_I32", E: "CFG_U8", B: "CFG_U8", S: "CFG_STR"}
+    fields = [(name, kind) for name, _ln, kind, _d, _desc in iter_params()]
+    # cfg_lengths is the buffer size (bytes) of CFG_STR fields, 0 otherwise. It
+    # bounds the copy in the string set/get handlers.
+    tables = [
+        ("char", "names", "[CFG_FIELD_COUNT][CFG_NAME_LEN]",
+         ['"%s"' % name for name, _kind in fields]),
+        ("uint16_t", "offsets", "[CFG_FIELD_COUNT]",
+         ["offsetof(FaConfig, %s)" % name for name, _kind in fields]),
+        ("uint8_t", "types", "[CFG_FIELD_COUNT]",
+         ["CFG_PIN" if name.endswith("_pin") else types[kind[0]]
+          for name, kind in fields]),
+        ("uint16_t", "lengths", "[CFG_FIELD_COUNT]",
+         ["%d" % (kind[1] if kind[0] == S else 0) for _name, kind in fields]),
+    ]
+    a("// The firmware copies native libraries to RAM on these chips, so there the")
+    a("// tables are one object that stays in flash, see ext_facfg_flash. Only")
+    a("// flash_data.c defines it.")
+    a("#if defined(CONFIG_IDF_TARGET_ESP32) || defined(CONFIG_IDF_TARGET_ESP32S3)")
+    a("#define CFG_IN_FLASH")
+    a("typedef struct {")
+    for ctype, name, dims, _rows in tables:
+        a("    %s %s%s;" % (ctype, name, dims))
+    a("} cfg_lookup_t;")
     a("")
-    a("static const uint16_t cfg_offsets[CFG_FIELD_COUNT] = {")
-    for name, _ln, _kind, _d, _desc in iter_params():
-        a("    offsetof(FaConfig, %s)," % name)
+    a("#ifdef CFG_LOOKUP_DEFINE")
+    a("const cfg_lookup_t cfg_lookup = {")
+    for _ctype, name, _dims, rows in tables:
+        a("    .%s = {" % name)
+        out.extend("        %s," % row for row in rows)
+        a("    },")
     a("};")
-    a("")
-    a("static const uint8_t cfg_types[CFG_FIELD_COUNT] = {")
-    for name, _ln, kind, _d, _desc in iter_params():
-        k = kind[0]
-        t = {F: "CFG_F32", I: "CFG_I32", E: "CFG_U8", B: "CFG_U8",
-             S: "CFG_STR"}[k]
-        a("    %s," % ("CFG_PIN" if name.endswith("_pin") else t))
-    a("};")
-    a("")
-    a("// Buffer size (bytes) for CFG_STR fields, 0 otherwise. Used to bound")
-    a("// the copy in the string set/get handlers.")
-    a("static const uint16_t cfg_lengths[CFG_FIELD_COUNT] = {")
-    for name, _ln, kind, _d, _desc in iter_params():
-        a("    %d," % (kind[1] if kind[0] == S else 0))
-    a("};")
+    a("#endif")
+    a("#else")
+    for ctype, name, dims, rows in tables:
+        a("static const %s cfg_%s%s = {" % (ctype, name, dims))
+        out.extend("    %s," % row for row in rows)
+        a("};")
+        a("")
+    a("#endif")
     a("")
     a("// CONF_LOOKUP_H_")
     a("#endif")
