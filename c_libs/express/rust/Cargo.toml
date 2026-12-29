@@ -1,0 +1,7 @@
+[package]
+name = "vesc-express"
+version = "0.1.0"
+edition = "2021"
+description = "Bindings for writing VESC Express native libraries in Rust"
+license = "GPL-3.0-or-later"
+publish = false
