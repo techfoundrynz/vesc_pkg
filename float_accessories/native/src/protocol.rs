@@ -1,8 +1,13 @@
-//! SSBMS and Onewheel BMS framing. No firmware calls, so the tests below run on any
+//! SSBMS and Onewheel BMS framing, and the VESC float encoding. No firmware calls, so the tests below run on any
 //! computer: rustc --test src/protocol.rs
 
 pub const MAX_CELLS: u32 = 32;
 pub const RX_CAPACITY: usize = 256;
+
+/// Like the firmware's buffer_append_float32_auto, which cannot encode subnormals
+pub fn encode_f32(v: f32) -> [u8; 4] {
+    if v.abs() < 1.5e-38 { [0; 4] } else { v.to_be_bytes() }
+}
 
 /// XMODEM CRC
 fn crc(data: &[u8]) -> u16 {
@@ -82,6 +87,22 @@ mod tests {
             ),
         ] {
             assert_eq!(crc(&hex(body)).to_le_bytes().to_vec(), hex(sum));
+        }
+    }
+
+    #[test]
+    fn floats() {
+        for (v, bytes) in [
+            (1.0, [0x3F, 0x80, 0, 0]),
+            (-2.5, [0xC0, 0x20, 0, 0]),
+            (0.1, [0x3D, 0xCC, 0xCC, 0xCD]),
+            (-f32::MAX, [0xFF, 0x7F, 0xFF, 0xFF]),
+            (1.5e-38, [0x00, 0xA3, 0x55, 0xE6]),
+            (1.4e-38, [0; 4]),
+            (-1e-40, [0; 4]),
+            (-0.0, [0; 4]),
+        ] {
+            assert_eq!(encode_f32(v), bytes, "{v}");
         }
     }
 

@@ -1,5 +1,4 @@
-"""GPIO policy and real native config-boundary tests for all supported chips."""
-import importlib.util
+"""GPIO policy in the settings UI and the humidity sensor. test_config.py has the library's."""
 import json
 import os
 from pathlib import Path
@@ -12,39 +11,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conf"))
 import gen_conf
-from pin_caps import TARGETS, emit_header
+from pin_caps import TARGETS
 
 class PinValidationTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("gcc"), "Requires a host C compiler")
-    def test_all_targets_and_transactional_config_writes(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            gen_conf.emit_datatypes(tmp / "datatypes.h")
-            gen_conf.emit_lookup(tmp / "conf_lookup.h")
-            emit_header(tmp / "pin_caps.h")
-            (tmp / "code.c").write_text((ROOT / "fa_cfg/code.c").read_text())
-            (tmp / "conf_general.h").write_text("")
-            (tmp / "confparser.h").write_text('''#include "datatypes.h"
-#define SERIALIZED_CONFIG_LENGTH (sizeof(FaConfig) + 1)
-int32_t confparser_serialize_faconfig(uint8_t *, const FaConfig *);
-bool confparser_deserialize_faconfig(const uint8_t *, FaConfig *);
-void confparser_set_defaults_faconfig(FaConfig *);
-''')
-            (tmp / "confxml.h").write_text("#define data_faconfig_ ((uint8_t *)0)\n#define DATA_FACONFIG__SIZE 0\n")
-            for target, maximum in [("esp32",39),("esp32c3",21),("esp32c6",30),("esp32s3",48),("esp32p4",54),("esp32s31",61)]:
-                with self.subTest(target=target):
-                    binary = tmp / target
-                    command = ["gcc", "-std=gnu99", "-O2", "-ffunction-sections", "-fdata-sections",
-                        "-Wl,--gc-sections", "-DIS_VESC_LIB", "-DCONFIG_IDF_TARGET_"+target.upper(),
-                        "-DEXPECT_MAX="+str(maximum), "-I"+str(tmp), "-I"+str(ROOT.parent / "c_libs"),
-                        str(ROOT / "tests/pin_config.c"), "-o", str(binary)]
-                    if target == "esp32": command.insert(1,"-DEXPECT_ESP32_GAPS")
-                    if target == "esp32s3": command.insert(1,"-DEXPECT_S3_GAP")
-                    if target == "esp32s31": command.insert(1,"-DEXPECT_S31_GAPS")
-                    result = subprocess.run(command,text=True,capture_output=True)
-                    self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-                    subprocess.run([str(binary)],check=True,capture_output=True)
-
     @unittest.skipUnless(os.environ.get("LBM_TEST_RUNNER"), "Set LBM_TEST_RUNNER")
     def test_unassigned_humidity_pins_do_not_start_i2c(self):
         program = (ROOT / "lib/humidity.lisp").read_text()

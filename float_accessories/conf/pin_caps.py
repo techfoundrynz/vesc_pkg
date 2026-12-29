@@ -18,16 +18,8 @@ TARGETS = {
     "esp32p4": {"max": 54, "gap": []},
 }
 
-def emit_header(path):
-    out = ["// Generated from conf/pin_caps.py; see Espressif ESP-IDF v6.1.",
-           "#ifndef FA_PIN_CAPS_H", "#define FA_PIN_CAPS_H", "#include <stdbool.h>"]
-    for i, (target, caps) in enumerate(TARGETS.items()):
-        out += [("#if" if i == 0 else "#elif") + " defined(CONFIG_IDF_TARGET_" + target.upper() + ")",
-                "#define FA_GPIO_MAX " + str(caps["max"])]
-        gap = caps["gap"]
-        predicate = "pin >= 0 && pin <= FA_GPIO_MAX"
-        for start, end in zip(gap[::2], gap[1::2]):
-            predicate += " && (pin < %d || pin > %d)" % (start, end)
-        out += ["static inline bool fa_gpio_valid(int pin) { return " + predicate + "; }"]
-    out += ["#else", '#error "Unsupported FA GPIO target"', "#endif", "#endif", ""]
-    path.write_text("\n".join(out), encoding="utf-8")
+
+def valid_pins(target):
+    caps = TARGETS[target]
+    gaps = list(zip(caps["gap"][::2], caps["gap"][1::2]))
+    return [pin for pin in range(caps["max"] + 1) if not any(a <= pin <= b for a, b in gaps)]

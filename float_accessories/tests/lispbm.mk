@@ -5,12 +5,15 @@ LBM_TEST_RUNNER ?= /tmp/fa_lbm_runner
 include $(LISPBM)/lispbm.mk
 
 CARGO ?= cargo
+PYTHON ?= python3
 FA_NATIVE := native/target/host/debug/librust_lib.a
 HOST_IF := ../c_libs/express/rust
 
 .PHONY: FORCE
 $(FA_NATIVE): FORCE
-	cd native && $(CARGO) build --locked --target-dir target/host
+	mkdir -p native/target/host/config
+	$(PYTHON) tests/config_data.py native/target/host/config
+	cd native && ESP_TARGET=esp32c3 FA_CONFIG=$(CURDIR)/native/target/host/config $(CARGO) build --locked --target-dir target/host
 
 $(LBM_TEST_RUNNER): tests/lispbm_runner.c tests/native_iface.c $(HOST_IF)/host_if.h $(FA_NATIVE) $(LISPBM_SRC) $(LISPBM_H) $(LISPBM)/tests/test_lisp_code_cps.c
 	gcc -O0 -std=gnu99 -I$(HOST_IF) -I../c_libs -c tests/native_iface.c -o $@.iface.o

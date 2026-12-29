@@ -152,9 +152,9 @@ and pairing (4); unsupported commands return nil. SSBMS advertises no write
 capabilities. Protocol branches remain in adapters rather than settings, vehicle
 state or the CAN loop.
 
-The native code is the Rust crate in `native/`: `src/protocol.rs` (XMODEM CRC,
-read-frame building, stream validation, FM/OW checksum and marker scanning) and
-`src/lib.rs` (checked Lisp wrappers and CAN float encoding). It links into the
-existing FA native image built by `fa_cfg/Makefile`; there is no additional
-library allocation. OW AES already runs in firmware C; lifecycle,
-polling, settings and command sequencing remain in its Lisp adapter.
+The native code is part of the Rust crate in `native/`: `src/protocol.rs` (XMODEM
+CRC, read-frame building, stream validation, FM/OW checksum and marker scanning)
+and `src/bms.rs` (checked Lisp wrappers and CAN float encoding). It is in the same
+native library as the config; there is no additional library allocation. OW AES
+already runs in firmware C; lifecycle, polling, settings and command sequencing
+remain in its Lisp adapter.

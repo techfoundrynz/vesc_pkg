@@ -92,6 +92,12 @@ impl Value {
     pub fn from_u(v: u32) -> Value {
         unsafe { (vesc().lbm_enc_u)(v as usize) }
     }
+    pub fn from_i32(v: i32) -> Value {
+        unsafe { (vesc().lbm_enc_i32)(v) }
+    }
+    pub fn from_f32(v: f32) -> Value {
+        unsafe { (vesc().lbm_enc_float)(v) }
+    }
 }
 
 /// How an extension fails
@@ -141,9 +147,26 @@ impl Reply for Value {
     }
 }
 
+impl Reply for Result<bool, Error> {
+    fn reply(self) -> Value {
+        self.map(Reply::reply).reply()
+    }
+}
+
 impl Reply for Result<(), Error> {
     fn reply(self) -> Value {
         self.map(|_| vesc().sym_true).reply()
+    }
+}
+
+/// `t` or `nil`
+impl Reply for bool {
+    fn reply(self) -> Value {
+        if self {
+            vesc().sym_true
+        } else {
+            vesc().sym_nil
+        }
     }
 }
 
@@ -183,8 +206,8 @@ impl Entry {
 /// data RAM. The others cannot hold pointers in a table (see the crate docs).
 #[macro_export]
 macro_rules! extensions {
-    (fn $register:ident() { $($name:literal => $f:expr),* $(,)? }) => {
-        fn $register() {
+    ($vis:vis fn $register:ident() { $($name:literal => $f:expr),* $(,)? }) => {
+        $vis fn $register() {
             macro_rules! entry {
                 ($n:literal, $g:expr) => {{
                     extern "C" fn ext(args: *const $crate::Value, count: usize) -> $crate::Value {

@@ -26,23 +26,24 @@ test:
 	LBM_TEST_RUNNER="$(LBM_TEST_RUNNER)" $(PYTHON) -m unittest discover -s tests -v
 
 # Regenerate the config sources from conf/gen_conf.py when it changed.
-conf/settings.xml fa_cfg/datatypes.h fa_cfg/conf_lookup.h fa_cfg/pin_caps.h &: conf/gen_conf.py conf/pin_caps.py
+conf/settings.xml: conf/gen_conf.py conf/pin_caps.py
 	$(PYTHON) conf/gen_conf.py
 
 conf/confparser.c conf/confparser.h conf/confxml.c conf/confxml.h conf/conf_default.h &: conf/settings.xml
 	cd conf && $(VESC_TOOL) --xmlConfToCode settings.xml
+
+conf/config.rs conf/config.bin &: conf/confparser.c conf/gen_native.py
+	$(PYTHON) conf/gen_native.py
 
 # The esp_led_strip lib binaries are imported from ../lib_esp_led_strip -
 # build them there first.
 esp_led_libs:
 	$(MAKE) -C ../lib_esp_led_strip libs ESP_TARGETS="$(ESP_TARGETS)"
 
-fa_cfg_libs: conf/confparser.c fa_cfg/datatypes.h
+fa_cfg_libs: conf/config.rs
 	for t in $(ESP_TARGETS); do \
-		rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d; \
 		$(MAKE) -C fa_cfg ESP_TARGET=$$t || exit 1; \
 	done
-	rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d
 
 # Built from pkgdesc.qml rather than a --buildPkg string, so the package can
 # declare isCompatible and refuse non-Express hardware. --testPkgDesc runs that
