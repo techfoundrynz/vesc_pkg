@@ -25,10 +25,15 @@
     )
 )
 
-(defun enable-app-data-events () {
-    (var res (trap (event-enable 'event-data-rx-source)))
-    (if (eq (ix res 0) 'exit-error) (event-enable 'event-data-rx))
-})
+; Extensions have symbol IDs below 0x20000. Checking for the one that comes with
+; event-data-rx-source avoids the error the firmware prints even when trapped.
+(defun enable-app-data-events ()
+    (if (not (and (< (sym2u 'app-data-reply) 0x20000)
+                  (eq (ix (trap (event-enable 'event-data-rx-source)) 0) 'exit-ok))) {
+        (event-enable 'event-data-rx)
+        (print "Using standard app messages")
+    })
+)
 
 ; Keep asynchronous replies on the requesting link, including trapped commands.
 (defun command-rx-from (source data) {

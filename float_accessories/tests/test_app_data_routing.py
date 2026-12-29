@@ -13,12 +13,17 @@ class AppDataRoutingTests(unittest.TestCase):
     def test_reply_scope_cleanup_and_legacy_fallback(self):
         source = (ROOT / "lib/utils.lisp").read_text(encoding="utf-8")
         functions = source[source.index("(defun dispatch-trapped"):source.index("(defun event-handler")]
+        functions = functions.replace("(sym2u 'app-data-reply)", "reply-symbol-id")
         program = r'''
 (def route 0)
 (def replies nil)
 (def errors nil)
 (def enabled nil)
 (def modern t)
+(def reply-symbol-id 0x10050)
+(def event-errors 0)
+(def printed nil)
+(defun print (message) (setq printed (cons message printed)))
 (def command-count 0)
 (defun check-eq (got expected)
     (if (not (eq got expected)) (exit-error (to-str (list got 'expected expected)))))
@@ -28,8 +33,10 @@ class AppDataRoutingTests(unittest.TestCase):
     (setq route source)
 })
 (defun event-enable (name) {
-    (if (and (eq name 'event-data-rx-source) (not modern))
-        (exit-error 'unsupported-event))
+    (if (and (eq name 'event-data-rx-source) (not modern)) {
+        (setq event-errors (+ event-errors 1))
+        (exit-error 'unsupported-event)
+    })
     (setq enabled (cons name enabled))
 })
 (defun send-data (message) (setq replies (cons (list route message) replies)))
@@ -42,9 +49,17 @@ class AppDataRoutingTests(unittest.TestCase):
 ''' + functions + r'''
 (enable-app-data-events)
 (check-eq enabled '(event-data-rx-source))
+(check-eq printed nil)
 (setq modern nil)
+(setq reply-symbol-id 0x40010)
 (enable-app-data-events)
 (check-eq enabled '(event-data-rx event-data-rx-source))
+(check-eq event-errors 0)
+(check-eq printed '("Using standard app messages"))
+(setq reply-symbol-id 0x10050)
+(enable-app-data-events)
+(check-eq enabled '(event-data-rx event-data-rx event-data-rx-source))
+(check-eq event-errors 1)
 (command-rx-from 11 "usb")
 (check-eq route 0)
 (command-rx-from 22 "ble")
