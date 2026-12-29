@@ -4,7 +4,14 @@ LISPBM := ../../vesc_express/main/lispBM
 LBM_TEST_RUNNER ?= /tmp/fa_lbm_runner
 include $(LISPBM)/lispbm.mk
 
-FA_NATIVE := native/bms_extensions.c native/ssbms/ssbms_protocol.c native/ow_bms/ow_protocol.c
+CARGO ?= cargo
+FA_NATIVE := native/target/host/debug/librust_lib.a
+HOST_IF := ../c_libs/express/rust
 
-$(LBM_TEST_RUNNER): tests/lispbm_runner.c tests/native_iface.h $(FA_NATIVE) $(wildcard native/*/*.h) $(LISPBM_SRC) $(LISPBM_H) $(LISPBM)/tests/test_lisp_code_cps.c
-	gcc -O0 -std=gnu99 -DLBM64 -DFULL_RTS_LIB -DLBM_USE_DYN_FUNS -DLBM_USE_DYN_MACROS -DLBM_USE_DYN_LOOPS -DLBM_USE_DYN_ARRAYS $(LISPBM_SRC) $(LISPBM)/platform/linux/src/platform_mutex.c $(LISPBM)/platform/linux/src/platform_timestamp.c tests/lispbm_runner.c $(FA_NATIVE) -DFA_HOST_TEST -Itests -Inative/ssbms -Inative/ow_bms $(LISPBM_INC) -I$(LISPBM)/platform/linux/include -lpthread -lm -o $@
+.PHONY: FORCE
+$(FA_NATIVE): FORCE
+	cd native && $(CARGO) build --locked --target-dir target/host
+
+$(LBM_TEST_RUNNER): tests/lispbm_runner.c tests/native_iface.c $(HOST_IF)/host_if.h $(FA_NATIVE) $(LISPBM_SRC) $(LISPBM_H) $(LISPBM)/tests/test_lisp_code_cps.c
+	gcc -O0 -std=gnu99 -I$(HOST_IF) -I../c_libs -c tests/native_iface.c -o $@.iface.o
+	gcc -O0 -std=gnu99 -DLBM64 -DFULL_RTS_LIB -DLBM_USE_DYN_FUNS -DLBM_USE_DYN_MACROS -DLBM_USE_DYN_LOOPS -DLBM_USE_DYN_ARRAYS $(LISPBM_SRC) $(LISPBM)/platform/linux/src/platform_mutex.c $(LISPBM)/platform/linux/src/platform_timestamp.c tests/lispbm_runner.c $@.iface.o $(FA_NATIVE) $(LISPBM_INC) -I$(LISPBM)/platform/linux/include -lpthread -ldl -lm -o $@

@@ -39,10 +39,10 @@ esp_led_libs:
 
 fa_cfg_libs: conf/confparser.c fa_cfg/datatypes.h
 	for t in $(ESP_TARGETS); do \
-		rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d native/*.o native/*.d native/ssbms/*.o native/ssbms/*.d native/ow_bms/*.o native/ow_bms/*.d; \
+		rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d; \
 		$(MAKE) -C fa_cfg ESP_TARGET=$$t || exit 1; \
 	done
-	rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d native/*.o native/*.d native/ssbms/*.o native/ssbms/*.d native/ow_bms/*.o native/ow_bms/*.d
+	rm -f fa_cfg/*.o fa_cfg/*.d conf/*.o conf/*.d
 
 # Built from pkgdesc.qml rather than a --buildPkg string, so the package can
 # declare isCompatible and refuse non-Express hardware. --testPkgDesc runs that
