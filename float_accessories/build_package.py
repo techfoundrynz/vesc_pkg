@@ -32,8 +32,8 @@ def source_for_target(source, target):
         if match:
             found += 1
         kept.append(line)
-    if found != 2:
-        raise ValueError("Expected config and LED native imports for " + target)
+    if found != 3:
+        raise ValueError("Expected config, LED strip and lights native imports for " + target)
     return "".join(kept) + separator + body
 
 

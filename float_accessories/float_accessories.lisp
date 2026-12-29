@@ -1,13 +1,18 @@
 (import "fa_cfg/fa_cfg_esp32.bin" 'facfg-esp32)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32.bin" 'esp_led-esp32)
+(import "fa_led/fa_led_esp32.bin" 'fa_led-esp32)
 (import "fa_cfg/fa_cfg_esp32c3.bin" 'facfg-esp32c3)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c3.bin" 'esp_led-esp32c3)
+(import "fa_led/fa_led_esp32c3.bin" 'fa_led-esp32c3)
 (import "fa_cfg/fa_cfg_esp32c6.bin" 'facfg-esp32c6)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c6.bin" 'esp_led-esp32c6)
+(import "fa_led/fa_led_esp32c6.bin" 'fa_led-esp32c6)
 (import "fa_cfg/fa_cfg_esp32s3.bin" 'facfg-esp32s3)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s3.bin" 'esp_led-esp32s3)
+(import "fa_led/fa_led_esp32s3.bin" 'fa_led-esp32s3)
 (import "fa_cfg/fa_cfg_esp32s31.bin" 'facfg-esp32s31)
 (import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s31.bin" 'esp_led-esp32s31)
+(import "fa_led/fa_led_esp32s31.bin" 'fa_led-esp32s31)
 
 @const-start
 ; Boot state protocol, shared with QML's numbered boot states:
@@ -91,11 +96,11 @@
     (check-platform)
     (var target (sysinfo 'hw-target))
     (var libs (cond
-        ((= (str-cmp target "esp32") 0) (list facfg-esp32 esp_led-esp32))
-        ((= (str-cmp target "esp32c3") 0) (list facfg-esp32c3 esp_led-esp32c3))
-        ((= (str-cmp target "esp32c6") 0) (list facfg-esp32c6 esp_led-esp32c6))
-        ((= (str-cmp target "esp32s3") 0) (list facfg-esp32s3 esp_led-esp32s3))
-        ((= (str-cmp target "esp32s31") 0) (list facfg-esp32s31 esp_led-esp32s31))
+        ((= (str-cmp target "esp32") 0) (list facfg-esp32 esp_led-esp32 fa_led-esp32))
+        ((= (str-cmp target "esp32c3") 0) (list facfg-esp32c3 esp_led-esp32c3 fa_led-esp32c3))
+        ((= (str-cmp target "esp32c6") 0) (list facfg-esp32c6 esp_led-esp32c6 fa_led-esp32c6))
+        ((= (str-cmp target "esp32s3") 0) (list facfg-esp32s3 esp_led-esp32s3 fa_led-esp32s3))
+        ((= (str-cmp target "esp32s31") 0) (list facfg-esp32s31 esp_led-esp32s31 fa_led-esp32s31))
         (t nil)
     ))
     (if (eq libs nil) {
@@ -113,6 +118,9 @@
     (var r-led (trap (load-native-lib (ix libs 1))))
     (if (eq (ix r-led 0) 'exit-error)
         (dbg-err (str-merge "esp_led load: " (to-str r-led))))
+    (var r-lights (trap (load-native-lib (ix libs 2))))
+    (if (eq (ix r-lights 0) 'exit-error)
+        (dbg-err (str-merge "fa_led load: " (to-str r-lights))))
     (dbg DBG-CORE (str-merge "libs loaded, esp_led " (to-str esp_led-version)))
 })
 
@@ -201,8 +209,6 @@
     (print (str-merge "Float Accessories " (to-str (get-version))
         " on " (sysinfo 'hw-target)
         " fw " (str-from-n fw-num "%.2f")))
-
-    (setq led-last-activity-time (systime))
 
     (setq boot-t-libs (secs-since 0))
     (integration-select (get-config 'integration))

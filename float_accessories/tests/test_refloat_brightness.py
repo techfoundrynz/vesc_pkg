@@ -15,11 +15,13 @@ class RefloatBrightnessTests(unittest.TestCase):
                  ROOT / "lib/bms-backend.lisp", ROOT / "lib/vehicle.lisp", ROOT / "lib/lighting-control.lisp",
                  ROOT / "lib/can.lisp", ROOT / "lib/adapters/refloat.lisp",
                  ROOT.parent / "lib_esp_led_strip/esp_led_defs.lisp", ROOT / "lib/led-vars.lisp",
-                 ROOT / "lib/led.lisp", ROOT / "tests/refloat_brightness.lisp"]
+                 ROOT / "lib/led.lisp", ROOT / "tests/led_fake.lisp",
+                 ROOT / "tests/refloat_brightness.lisp"]
         program = "\n".join(p.read_text() for p in files)
         program = program.replace("@const-start", "").replace("@const-end", "")
         # Deterministic clock and capture CAN sends; the production parser,
         # polling throttle, timeout checks and brightness decisions are intact.
+        program = program.replace("(ext-esp_led-", "(test-led-")
         program = program.replace("(systime)", "(test-clock)")
         program = program.replace("(secs-since ", "(test-age ")
         program = program.replace("(send-data ", "(test-send ")

@@ -63,7 +63,7 @@
 })
 
 ; Atomic because the LED loop is another context on the same evaluator and must
-; not see a half-applied tick: led-draw-status stamps footpad-ok-time on
+; not see a half-applied tick: fa_led times how long a pad is off from
 ; switch-state 3, so one mis-sampled tick reset the at-speed debounce and flashed
 ; the duty bar for 250 ms. No loop macros in here - they expand to call-cc.
 (defun sim-apply () {

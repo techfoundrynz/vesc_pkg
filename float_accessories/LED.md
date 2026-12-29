@@ -1,33 +1,34 @@
 # LED behaviour
 
 Reference for what the Float Accessories LED module does and why. It describes
-the code as it stands in `lib/led.lisp`, `lib/led-vars.lisp` and the
+the code as it stands in `lib/led.lisp`, the `fa_led` native library and the
 `esp_led_strip` native library under `../lib_esp_led_strip`.
 
 For the engine's extension API (`ext-esp_led-*`) see
 [`../lib_esp_led_strip/README.md`](../lib_esp_led_strip/README.md). Effect,
-palette, colour-order and timing ids are generated from the C source into
+palette, colour-order and timing ids are generated from its source into
 `../lib_esp_led_strip/esp_led_defs.lisp` — that file is the authority, never
 retype the numbers.
 
 ---
 
-## 1. How the two halves fit together
+## 1. How the parts fit together
 
 | | Owns |
 |---|---|
-| `esp_led_strip` native lib (C) | Framebuffers, the render thread, effect animation, brightness easing, the wire protocol |
-| `lib/led.lisp` | The state machine: which strip shows which effect, at what colour and brightness, right now |
+| `esp_led_strip` native lib | Framebuffers, the render thread, effect animation, brightness easing, the wire protocol |
+| `fa_led` native lib (`fa_led/src/lights.rs`) | The state machine: which strip shows which effect, at what colour and brightness, right now |
+| `lib/led.lisp` | Defining the strips from the settings, the tick, and passing the board's state and the resulting changes between the two |
 
-The lisp side never touches pixels. It decides an *appearance* per segment
-(effect, palette, colour, speed *or* cycle time, brightness) and pushes it with
-one `ext-esp_led-seg-look` call. The lib animates that appearance in its own
+Every tick, `led.lisp` hands the vehicle and battery state to `ext-fa-led-tick`.
+`fa_led` decides an *appearance* per strip (effect, palette, colour, speed *or* cycle
+time, brightness) and returns which ones changed, and only those are pushed with one
+`ext-esp_led-seg-look` call each. The strip lib animates that appearance in its own
 FreeRTOS thread, so effects keep running smoothly even when the lisp evaluator
 is busy with CAN, BMS or GNSS work.
 
-Because the loop restates the same appearance on every tick, `led.lisp` keeps an
-appearance cache (`seg-cache`) and only calls into the lib when something
-actually changed. A steady state costs zero extension calls.
+`fa_led` is separate from the config library because the ESP32-S3 can only load a
+library whose code fits one free block of executable memory.
 
 **Render settings the package uses:** 60 fps requested (`ext-esp_led-fps 60`,
 which the lib rounds to a 16 ms frame), unchanged-frame refresh left at the
@@ -119,7 +120,7 @@ preset — the raw number only matters if you edit the parameter directly.
 
 Positions are validated against the strip before they reach the lib: anything at
 or past the segment footprint (`LED count + highbeam count`) is dropped, as are
-duplicates, and a `WARN led hb pos out of range` line says what survived. This
+duplicates, and a `WARN led hb pos range` line says what survived. This
 matters because the lib *rejects* such a definition, and an unhandled rejection
 used to take the LED loop down permanently. It is reachable by ordinary means —
 switching a strip to the `Custom` preset keeps the previous preset's highbeam
@@ -209,22 +210,21 @@ point in the cycle rather than restarting them. So the cycle time doubles as the
 identity of a pattern's set, and every strip showing that pattern joins the set
 whatever its length.
 
-`led.lisp` therefore names one constant per pattern, and every place that draws
-the pattern uses that constant — which is why the footpad and button rainbow
-share `CYC-RAINBOW` with LED mode 5, and why the brake light shares
-`CYC-STROBE-ALARM` with the status bar's pushback alarm. No two patterns share a
-number, so no two are accidentally pooled.
+Every pattern in `fa_led/src/lights.rs` therefore has one cycle time, used wherever
+that pattern is drawn: the footpad and button rainbow share it with LED mode 5, and the
+brake light with the status bar's pushback alarm. No two patterns share a number, so no
+two are accidentally pooled.
 
-| Constant | ms | Pattern | Was |
+| Look | ms | Pattern | Was |
 |---|---|---|---|
-| `CYC-STROBE-ALARM` | 176 | brake light, pushback alarm | spd 24 |
-| `CYC-STROBE` | 211 | mode 6 white strobe | spd 20 |
-| `CYC-RAINBOW-RAVE` | 614 | modes 7 and 8 rave rainbow | spd 220 |
-| `CYC-FELONY` | 792 | mode 10 | spd 4 |
-| `CYC-LARSON` | 1000 | mode 9 Knight Rider | *new rate* |
-| `CYC-BREATHE` | 1056 | handtest, status "connecting" | spd 64 |
-| `CYC-RAINBOW` | 4224 | mode 5, footpad, button | spd 32 |
-| `CYC-RAINBOW-SLOW` | 16896 | mode 11 trans pride | spd 8 |
+| `Alarm` | 176 | brake light, pushback alarm | spd 24 |
+| `Strobe` | 211 | mode 6 white strobe | spd 20 |
+| `Rave` | 614 | modes 7 and 8 rave rainbow | spd 220 |
+| `Felony` | 792 | mode 10 | spd 4 |
+| `Larson` | 1000 | mode 9 Knight Rider | *new rate* |
+| `Breathe` | 1056 | handtest, status "connecting" | spd 64 |
+| `Rainbow` | 4224 | mode 5, footpad, button | spd 32 |
+| `SlowRainbow` | 16896 | mode 11 trans pride | spd 8 |
 
 Only larson is a new rate — it is the one that could not be expressed as a speed
 at all. The rest are the rates the old `spd` values already produced (`period *
@@ -236,9 +236,6 @@ drifting apart the first time one strip was driven on its own.
 the pulse-or-not flag, so moving it to a cycle time would silently stop the
 charging pulse. Its period does not follow the LED count anyway, so strips
 showing it are already in step.
-
-`(seg-want-cyc seg fx pal color cyc bri)` is the cycle-time counterpart of
-`seg-want-fx`; passing 0 for either hands the segment back to the other.
 
 ### Which mode is in force
 
@@ -314,7 +311,7 @@ everything above 250 erpm, and the footpad fault states (`8` half, `9` full) onl
 appear once the board has already stopped. The gap between lifting a pad and the
 board acting on it is exactly when the warning is useful.
 
-The 0.25 s hold (`footpad-warn-delay` in `lib/led-vars.lisp`) debounces it. A
+The 0.25 s hold (`FOOTPAD_DELAY` in `fa_led/src/lights.rs`) debounces it. A
 weight shift drops a single sensor for a few ticks at a time and must not flash
 the bar; only a release that persists is worth showing.
 
@@ -545,7 +542,7 @@ strips.
 | Situation | What happens |
 |---|---|
 | Lighting enabled, nothing configured | `WARN led no strip configured`, loop runs and does nothing |
-| Highbeam positions out of range or duplicated | offenders dropped, `WARN led hb pos out of range` |
+| Highbeam positions out of range or duplicated | offenders dropped, `WARN led hb pos range` |
 | A segment definition the lib rejects | `ERR led setup ...`, loop idles — it does not retry in a crash loop |
 | `ext-esp_led-init` fails (chain mismatch) | `ERR led init ...`, loop idles |
 | The loop thread crashes | the restart monitor respawns it after 1 s; strips already running are not reinitialised, so there is no blink |

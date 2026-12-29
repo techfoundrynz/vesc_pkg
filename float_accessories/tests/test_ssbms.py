@@ -10,12 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class NativeBmsTests(unittest.TestCase):
     def test_s3_native_image_size(self):
-        binary = ROOT / "fa_cfg/fa_cfg_esp32s3.bin"
-        if not binary.exists():
-            self.skipTest("Build the S3 FA native image first")
-        header = struct.unpack_from("<6I", binary.read_bytes())
-        self.assertEqual(header[1], 2)
-        self.assertLessEqual(header[2], 7680, "FA native code exceeds the reported S3 executable block")
+        for name in ("fa_cfg", "fa_led"):
+            binary = ROOT / name / f"{name}_esp32s3.bin"
+            if not binary.exists():
+                self.skipTest("Build the S3 FA native images first")
+            header = struct.unpack_from("<6I", binary.read_bytes())
+            self.assertEqual(header[1], 2)
+            self.assertLessEqual(header[2], 7680, f"{name} code exceeds the reported S3 executable block")
 
     @unittest.skipUnless(shutil.which("rustc"), "Requires a host Rust compiler")
     def test_protocol(self):

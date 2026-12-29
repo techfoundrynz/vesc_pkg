@@ -15,7 +15,6 @@
 (def led-context-id -1)
 (def led-exit-flag nil)
 (def led-reinit-flag nil)
-(def led-last-activity-time 0)
 (def can-context-id -1)
 (def can-last-activity-time 0)
 (def log-context-id -1)

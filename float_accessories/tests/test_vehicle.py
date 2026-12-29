@@ -20,6 +20,7 @@ class VehicleTests(unittest.TestCase):
                  ROOT / "lib/lighting-control.lisp", ROOT / "lib/can.lisp",
                  ROOT.parent / "lib_esp_led_strip/esp_led_defs.lisp",
                  ROOT / "lib/led-vars.lisp", ROOT / "lib/led.lisp",
+                 ROOT / "tests/led_fake.lisp",
                  ROOT / "pubmote/pubmote-consts.lisp", ROOT / "lib/commands.lisp"]
         if adapter:
             files.append(ROOT / "lib/adapters/refloat.lisp")
@@ -31,6 +32,7 @@ class VehicleTests(unittest.TestCase):
         program += "\n" + (ROOT / "tests/vehicle_setup.lisp").read_text()
         program += "\n" + (ROOT / "tests" / test).read_text()
         program = program.replace("@const-start", "").replace("@const-end", "")
+        program = program.replace("(ext-esp_led-", "(test-led-")
         for old, new in [("systime", "test-clock"), ("secs-since", "test-age"),
                          ("sysinfo", "test-sysinfo"), ("send-data", "test-send"),
                          ("can-cmd", "test-can-cmd"), ("event-enable", "test-event"),

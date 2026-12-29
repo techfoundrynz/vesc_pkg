@@ -23,9 +23,9 @@ class BuildPackageTests(unittest.TestCase):
                 source = build_package.source_for_target(original, target)
                 self.assertEqual(source.partition("@const-start")[2], original.partition("@const-start")[2])
                 prologue = source.partition("@const-start")[0]
-                self.assertEqual(prologue.count("(import "), 2)
+                self.assertEqual(prologue.count("(import "), 3)
                 for other in compact_package.TARGETS:
-                    self.assertEqual(prologue.count("_" + other + ".bin"), 2 if target == other else 0)
+                    self.assertEqual(prologue.count("_" + other + ".bin"), 3 if target == other else 0)
         with self.assertRaises(ValueError):
             build_package.source_for_target(original, "esp32p4")
 

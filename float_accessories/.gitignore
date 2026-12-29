@@ -8,6 +8,11 @@ fa_cfg/*.elf
 fa_cfg/*.lisp
 fa_cfg/*.list
 fa_cfg/*.map
+fa_led/*.bin
+fa_led/*.elf
+fa_led/*.lisp
+fa_led/*.list
+fa_led/*.map
 __pycache__/
 conf/confparser.c
 conf/confparser.h
@@ -27,3 +32,4 @@ ui.qml
 lib/version-gen.lisp
 
 native/target/
+fa_led/target/

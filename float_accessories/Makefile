@@ -45,6 +45,11 @@ fa_cfg_libs: conf/config.rs
 		$(MAKE) -C fa_cfg ESP_TARGET=$$t || exit 1; \
 	done
 
+fa_led_libs:
+	for t in $(ESP_TARGETS); do \
+		$(MAKE) -C fa_led ESP_TARGET=$$t || exit 1; \
+	done
+
 # Built from pkgdesc.qml rather than a --buildPkg string, so the package can
 # declare isCompatible and refuse non-Express hardware. --testPkgDesc runs that
 # function at build time against a fake device, so a broken check is caught here
@@ -68,7 +73,7 @@ ui.qml: ui.qml.in version README-gen.md gen_ui.py conf/pin_caps.py
 lib/version-gen.lisp: version gen_version.py
 	$(PYTHON) gen_version.py
 
-PACKAGE_DEPS = esp_led_libs fa_cfg_libs pkgdesc.qml README-gen.md ui.qml lib/version-gen.lisp compact_package.py build_package.py
+PACKAGE_DEPS = esp_led_libs fa_cfg_libs fa_led_libs pkgdesc.qml README-gen.md ui.qml lib/version-gen.lisp compact_package.py build_package.py
 
 float_accessories.vescpkg: $(PACKAGE_DEPS)
 	$(PYTHON) build_package.py --vesc-tool "$(VESC_TOOL)"
@@ -89,7 +94,8 @@ clean:
 	rm -f README-gen.md ui.qml
 	for t in $(ESP_TARGETS); do \
 		$(MAKE) -C fa_cfg ESP_TARGET=$$t clean; \
+		$(MAKE) -C fa_led ESP_TARGET=$$t clean; \
 	done
 	$(MAKE) -C ../lib_esp_led_strip clean ESP_TARGETS="$(ESP_TARGETS)"
 
-.PHONY: all clean test esp_led_libs fa_cfg_libs
+.PHONY: all clean test esp_led_libs fa_cfg_libs fa_led_libs

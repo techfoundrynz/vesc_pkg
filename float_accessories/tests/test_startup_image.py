@@ -22,6 +22,7 @@ class StartupImageTests(unittest.TestCase):
                 program = f'''
 (def facfg-{target} 1)
 (def esp_led-{target} 2)
+(def fa_led-{target} 3)
 (def loaded nil)
 (def DBG-CORE 1)
 (def esp_led-version 1)
@@ -32,7 +33,7 @@ class StartupImageTests(unittest.TestCase):
 (def flash-lib nil)
 (defun test-cfg-flash (lib) (setq flash-lib lib))
 (defun dbg (category text) nil)
-''' + loader + "\n(load-native-libs)\n(check (and (eq loaded '(2 1)) (eq flash-lib " + ("1" if target in ("esp32", "esp32s3") else "nil") + ")))\n"
+''' + loader + "\n(load-native-libs)\n(check (and (eq loaded '(3 2 1)) (eq flash-lib " + ("1" if target in ("esp32", "esp32s3") else "nil") + ")))\n"
                 path = Path(tmp) / "native_selector.lisp"
                 path.write_text(program)
                 result = subprocess.run([os.environ["LBM_TEST_RUNNER"], "-h", "65536", str(path)],

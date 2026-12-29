@@ -68,17 +68,9 @@
 (def dbg-prev-switch -99)
 (def dbg-prev-can-conn -1)
 (def dbg-prev-bms-conn -1)
-(def dbg-prev-led-mode -99)
-(def dbg-prev-led-on -99)
-(def dbg-prev-direction 0)
-(def dbg-prev-hb -1)
+(def dbg-prev-led nil)
 (def dbg-prev-gnss-fix -1)
 
-; LED loop phase timestamps, filled in by led-loop and read by its overrun
-; report. Globals because the report sits outside the block that marks them.
-(def dbg-led-t1 0.0)
-(def dbg-led-t2 0.0)
-(def dbg-led-t3 0.0)
 ; Missed LED deadlines since the last overrun report, so the throttled line
 ; says how often it is happening rather than just that it happened once.
 (def dbg-led-overruns 0)
@@ -204,9 +196,9 @@
     (trap (dbg-line (list "state" state "fault" fault-code "sw" switch-state
         "vin" (to-float vin) "soc" (* 100.0 battery-percent-remaining) "cells" series-cells
         "rpm" (to-float rpm) "duty" (to-float duty-cycle-now))))
-    (trap (dbg-line (list "seg st" seg-status "fr" seg-front "re" seg-rear "fp" seg-footpad
-        "bt" seg-button "on" (to-i led-on) "hb" (to-i led-highbeam-on) "mode" led-mode
-        "dir" direction)))
+    ; Segments of the status, front, rear and footpad strips and the button
+    (trap (dbg-line (append (list "seg") led-segs (list "on" (to-i led-on) "hb" (to-i led-highbeam-on)
+        "mode" (get-config 'led-mode) "dir" (led-direction)))))
     (trap (dbg-line (list "bms age" (secs-since bms-last-activity-time)
         "backend" bms-active-backend "status" bms-status "v" (get-bms-val 'bms-v-tot))))
     (trap (dbg-line (list "rem conn" (is-pubmote-connected) "pair" pubmote-pairing-state
