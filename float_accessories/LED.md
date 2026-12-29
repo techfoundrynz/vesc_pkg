@@ -479,8 +479,8 @@ Run `make test` from the package directory using Linux or WSL. It builds the
 sibling firmware's LispBM host runner and runs the complete Python test suite,
 including startup, standalone/provider behavior, brightness, native wire output,
 serialization and package compaction. When a built S3 LED binary is present,
-the suite also checks it against the reported 7680-byte executable-block limit. It requires GCC, Make and Python 3; no VESC toolchain or
-connected hardware is needed. The LispBM checkout must be present at
+the suite also checks it against the reported 7680-byte executable-block limit. It requires GCC, Make, Python 3 and Rust; no VESC toolchain
+or connected hardware is needed. The LispBM checkout must be present at
 `../../vesc_express/main/lispBM`.
 
 Override `LBM_TEST_RUNNER` to choose its executable path, or `PYTHON` to select
