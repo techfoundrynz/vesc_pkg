@@ -1,17 +1,17 @@
 (import "fa_cfg/fa_cfg_esp32.bin" 'facfg-esp32)
-(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32.bin" 'esp_led-esp32)
+(import "../lib_esp_led_strip_rs/esp_led_strip/esp_led_strip_esp32.bin" 'esp_led-esp32)
 (import "fa_led/fa_led_esp32.bin" 'fa_led-esp32)
 (import "fa_cfg/fa_cfg_esp32c3.bin" 'facfg-esp32c3)
-(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c3.bin" 'esp_led-esp32c3)
+(import "../lib_esp_led_strip_rs/esp_led_strip/esp_led_strip_esp32c3.bin" 'esp_led-esp32c3)
 (import "fa_led/fa_led_esp32c3.bin" 'fa_led-esp32c3)
 (import "fa_cfg/fa_cfg_esp32c6.bin" 'facfg-esp32c6)
-(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32c6.bin" 'esp_led-esp32c6)
+(import "../lib_esp_led_strip_rs/esp_led_strip/esp_led_strip_esp32c6.bin" 'esp_led-esp32c6)
 (import "fa_led/fa_led_esp32c6.bin" 'fa_led-esp32c6)
 (import "fa_cfg/fa_cfg_esp32s3.bin" 'facfg-esp32s3)
-(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s3.bin" 'esp_led-esp32s3)
+(import "../lib_esp_led_strip_rs/esp_led_strip/esp_led_strip_esp32s3.bin" 'esp_led-esp32s3)
 (import "fa_led/fa_led_esp32s3.bin" 'fa_led-esp32s3)
 (import "fa_cfg/fa_cfg_esp32s31.bin" 'facfg-esp32s31)
-(import "../lib_esp_led_strip/esp_led_strip/esp_led_strip_esp32s31.bin" 'esp_led-esp32s31)
+(import "../lib_esp_led_strip_rs/esp_led_strip/esp_led_strip_esp32s31.bin" 'esp_led-esp32s31)
 (import "fa_led/fa_led_esp32s31.bin" 'fa_led-esp32s31)
 
 @const-start
@@ -56,8 +56,8 @@
 (import "lib/gnss.lisp" 'gnss)
 (import "lib/humidity.lisp" 'humidity)
 ; led
-(import "../lib_esp_led_strip/esp_led_defs.lisp" 'esp_led-defs)
-(import "../lib_esp_led_strip/esp_led_version.lisp" 'esp_led-version-defs)
+(import "../lib_esp_led_strip_rs/esp_led_defs.lisp" 'esp_led-defs)
+(import "../lib_esp_led_strip_rs/esp_led_version.lisp" 'esp_led-version-defs)
 (import "lib/led-vars.lisp" 'led-vars)
 (import "lib/led.lisp" 'led)
 ; pubmote

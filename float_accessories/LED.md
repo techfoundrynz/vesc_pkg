@@ -2,12 +2,12 @@
 
 Reference for what the Float Accessories LED module does and why. It describes
 the code as it stands in `lib/led.lisp`, the `fa_led` native library and the
-`esp_led_strip` native library under `../lib_esp_led_strip`.
+`esp_led_strip` native library under `../lib_esp_led_strip_rs`.
 
 For the engine's extension API (`ext-esp_led-*`) see
-[`../lib_esp_led_strip/README.md`](../lib_esp_led_strip/README.md). Effect,
+[`../lib_esp_led_strip_rs/README.md`](../lib_esp_led_strip_rs/README.md). Effect,
 palette, colour-order and timing ids are generated from its source into
-`../lib_esp_led_strip/esp_led_defs.lisp` — that file is the authority, never
+`../lib_esp_led_strip_rs/esp_led_defs.lisp` — that file is the authority, never
 retype the numbers.
 
 ---

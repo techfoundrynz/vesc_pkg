@@ -35,10 +35,10 @@ conf/confparser.c conf/confparser.h conf/confxml.c conf/confxml.h conf/conf_defa
 conf/config.rs conf/config.bin &: conf/confparser.c conf/gen_native.py
 	$(PYTHON) conf/gen_native.py
 
-# The esp_led_strip lib binaries are imported from ../lib_esp_led_strip -
+# The esp_led_strip lib binaries are imported from ../lib_esp_led_strip_rs -
 # build them there first.
 esp_led_libs:
-	$(MAKE) -C ../lib_esp_led_strip libs ESP_TARGETS="$(ESP_TARGETS)"
+	$(MAKE) -C ../lib_esp_led_strip_rs libs ESP_TARGETS="$(ESP_TARGETS)"
 
 fa_cfg_libs: conf/config.rs
 	for t in $(ESP_TARGETS); do \
@@ -96,6 +96,6 @@ clean:
 		$(MAKE) -C fa_cfg ESP_TARGET=$$t clean; \
 		$(MAKE) -C fa_led ESP_TARGET=$$t clean; \
 	done
-	$(MAKE) -C ../lib_esp_led_strip clean ESP_TARGETS="$(ESP_TARGETS)"
+	$(MAKE) -C ../lib_esp_led_strip_rs clean ESP_TARGETS="$(ESP_TARGETS)"
 
 .PHONY: all clean test esp_led_libs fa_cfg_libs fa_led_libs

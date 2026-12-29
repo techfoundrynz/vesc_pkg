@@ -18,7 +18,7 @@ class LedCoreTests(unittest.TestCase):
         self.run_lisp("tests/led_lights.lisp")
 
     def run_lisp(self, test):
-        files = [ROOT.parent / "lib_esp_led_strip/esp_led_defs.lisp", ROOT / "lib/debug.lisp", ROOT / "lib/utils.lisp",
+        files = [ROOT.parent / "lib_esp_led_strip_rs/esp_led_defs.lisp", ROOT / "lib/debug.lisp", ROOT / "lib/utils.lisp",
                  ROOT / "lib/led-vars.lisp", ROOT / "lib/led.lisp",
                  ROOT / "tests/led_fake.lisp", ROOT / test]
         program = "\n".join(p.read_text().replace("@const-start", "").replace("@const-end", "")

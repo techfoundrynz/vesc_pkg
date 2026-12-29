@@ -18,7 +18,7 @@ class VehicleTests(unittest.TestCase):
                  ROOT / "lib/bms-backend.lisp", ROOT / "lib/adapters/ssbms.lisp",
                  ROOT / "lib/adapters/ssbms-uart.lisp",
                  ROOT / "lib/lighting-control.lisp", ROOT / "lib/can.lisp",
-                 ROOT.parent / "lib_esp_led_strip/esp_led_defs.lisp",
+                 ROOT.parent / "lib_esp_led_strip_rs/esp_led_defs.lisp",
                  ROOT / "lib/led-vars.lisp", ROOT / "lib/led.lisp",
                  ROOT / "tests/led_fake.lisp",
                  ROOT / "pubmote/pubmote-consts.lisp", ROOT / "lib/commands.lisp"]

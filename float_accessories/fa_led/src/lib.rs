@@ -3,7 +3,7 @@
 
 #![cfg_attr(target_os = "none", no_std)]
 
-#[path = "../../../lib_esp_led_strip/esp_led_strip/src/defs.rs"]
+#[path = "../../../lib_esp_led_strip_rs/esp_led_strip/src/defs.rs"]
 mod defs;
 mod lights;
 

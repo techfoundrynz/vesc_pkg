@@ -32,9 +32,9 @@ README-gen.md: README.md version gen_readme.py
 ui.qml: ui.qml.in version README-gen.md gen_ui.py
 	$(PYTHON) gen_ui.py
 
-# Shared lisp constants, generated from the library's so consumers cannot drift.
+# Shared lisp constants, generated from the C enums so consumers cannot drift.
 defs: esp_led_defs.lisp esp_led_version.lisp
-esp_led_defs.lisp: gen_defs.py esp_led_strip/src/defs.rs
+esp_led_defs.lisp: gen_defs.py esp_led_strip/code.c
 	$(PYTHON) gen_defs.py
 
 # The lisp-visible library version, from the same `version` file as the README.

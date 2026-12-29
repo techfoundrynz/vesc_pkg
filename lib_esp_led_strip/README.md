@@ -125,7 +125,7 @@ use the `://vesc_packages/` form or absolute paths.
 ### The effect and palette constants
 
 `esp_led_defs.lisp` gives the ids readable names (`FX-RAINBOW`, `PAL-NEON`, …)
-and is generated from `src/defs.rs`, so it cannot drift from the firmware. It is a
+and is generated from `code.c`, so it cannot drift from the firmware. It is a
 plain lisp file, imported and evaluated rather than loaded as a lib:
 
 ```clj
@@ -199,14 +199,14 @@ Bump it there and the build stamps it into `esp_led_version.lisp`, into the
 Build Info the Makefile appends to `README-gen.md`, and into the About dialog.
 
 Four files here are generated and not in git - edit the source, not the output:
-`ui.qml` from **`ui.qml.in`**, `esp_led_defs.lisp` from `src/defs.rs`,
+`ui.qml` from **`ui.qml.in`**, `esp_led_defs.lisp` from `code.c`,
 `esp_led_version.lisp` from `version`, and `README-gen.md` from **this file**.
 That last one is why this README is plain GitHub-flavoured markdown while VESC
 Tool renders a dialect with neither GFM tables nor an escape for `_`:
 `gen_readme.py` translates between them, so write normal GFM here and see its
 docstring for what it fixes.
 
-Needs the `riscv32-esp-elf`, `xtensa-esp32-elf` and `xtensa-esp32s3-elf` toolchains, Espressif's Rust toolchain (`cargo install espup`, then `espup install`), the `c_libs/RVfplib` submodule and `vesc_tool`.
+Needs the `riscv32-esp-elf`, `xtensa-esp32-elf` and `xtensa-esp32s3-elf` toolchains, the `c_libs/RVfplib` submodule and `vesc_tool`.
 
 ## Requirements
 

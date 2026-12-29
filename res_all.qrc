@@ -39,6 +39,7 @@
         <file>dash_esc/dash_esc.vescpkg</file>
         <file>vesc_scooter_support/vesc_scooter_support.vescpkg</file>
         <file>lib_esp_led_strip/esp_led_strip.vescpkg</file>
+        <file>lib_esp_led_strip_rs/esp_led_strip.vescpkg</file>
         <file>float_accessories/float_accessories.vescpkg</file>
         <file>vl_link_status/vl_link_status.vescpkg</file>
         <file>scooter_dashboard_support/scooter_dashboard_support.vescpkg</file>

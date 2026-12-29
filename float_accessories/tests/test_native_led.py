@@ -1,5 +1,5 @@
 """Drive the real LED library through a fake firmware, and check that it does exactly
-what it did before: lib_esp_led_strip/tests/expected.txt has a digest of the output of
+what it did before: lib_esp_led_strip_rs/tests/expected.txt has a digest of the output of
 every scenario. They came from the C version this was ported from, except for
 "allocations". After an intended change, run this file with "update" to renew them."""
 import hashlib
@@ -13,8 +13,8 @@ import tempfile
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
-LIBRARY = REPO / "lib_esp_led_strip/esp_led_strip"
-TESTS = REPO / "lib_esp_led_strip/tests"
+LIBRARY = REPO / "lib_esp_led_strip_rs/esp_led_strip"
+TESTS = REPO / "lib_esp_led_strip_rs/tests"
 RUST = REPO / "c_libs/express/rust"
 sys.path.insert(0, str(TESTS))
 from scenarios import SCENARIOS
